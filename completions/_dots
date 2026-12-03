@@ -74,8 +74,9 @@ _dots() {
       ;;
     ai)
       if (( CURRENT == 3 )); then
+        ai_actions+=('update:Claude Code・Codexのスキルを宣言された版に更新')
         _describe 'action' ai_actions
-      elif (( CURRENT == 4 )); then
+      elif [[ "${words[3]}" != update ]] && (( CURRENT == 4 )); then
         _wanted options expl 'option' compadd -- --mcp-only --plugin-only --skill-only --no-prune
       fi
       ;;

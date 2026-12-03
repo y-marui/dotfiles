@@ -26,8 +26,8 @@
 
 以下を順に実行する（失敗しても後続は継続し、最後にまとめて結果を報告する）:
 
-1. dotfiles / dotfiles-private を fast-forward 更新
-2. インストーラーでリンクを再適用し、macOSでは`dots check`監視用LaunchAgentと美術展タスクのステータス更新用LaunchAgentを再登録
+1. dotfilesをfast-forward更新。macOSでは隣接するdotfiles-privateもfast-forward更新し、ローカル変更があるリポジトリのpullはスキップ
+2. インストーラーでリンクを再適用。macOSでは`dots ai update`でスキルを宣言された版へ更新し、`dots check`監視用と美術展タスク用のLaunchAgentを再登録。スキル更新に失敗した場合は警告を出して後続処理へ進む
 3. zprezto をサブモジュール込みで更新
 4. OS 別パッケージマネージャー（Homebrew / winget）の更新
 5. `ghq-update --pull-all`でghq管理リポジトリを更新。`dots update --all`を指定した場合は
@@ -210,15 +210,19 @@ MCP・plugin・skill の「宣言（dotfiles 内の設定ファイル）」と�
 - Codex plugin のうち、`plugin/list` で remote かつ `INSTALLED_BY_DEFAULT` と判定されるものは
   Codex 管理のため、宣言との差分・`apply`・`prune` の対象外とする
 
-## dots ai diff / apply / prune
+## dots ai diff / apply / prune / update
 
 Claude Code、Codex の順に、各エージェントの同じ操作を一括実行する。
 `--mcp-only`、`--plugin-only`、`--skill-only` を指定した場合は、同じ限定オプションを
-3エージェントすべてへ渡す。途中のエージェントで `apply` または `prune` が失敗した場合は
+両エージェントへ渡す。途中のエージェントで `apply` または `prune` が失敗した場合は
 そこで終了し、後続エージェントは処理しない。
 
 Copilot は user scope MCP のみを管理し、対応する対象種別とオプションが異なるため含めない。
 個別の `dots {claude|codex}` コマンドは引き続き利用できる。
+
+`dots ai update` は `dots ai apply --skill-only --no-prune` の短縮形。ローカルの
+`ai/skills/external.json` と隣接するdotfiles-privateの宣言を使い、記録済みの固定版を反映する。
+Unixでは、新しい外部スキルの取得が完了した後に既存版を退避する。
 
 Windows でも同じコマンドを `ai/**/*.ps1` で実行する。Unix 版との違いは次のとおり。
 

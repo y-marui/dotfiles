@@ -53,15 +53,14 @@ is_selected() {
 # 公式 skill-installer（Codex 同梱）が無い環境（Linux のクラウド VM 等）向けの代替。
 # 固定した ref の該当パスだけを git で取得して、キャッシュへ置く。
 install_external_with_git() {
-  local name="$1" repo="$2" ref="$3" path="$4"
+  local name="$1" repo="$2" ref="$3" path="$4" destination="$5"
   local base="${SKILL_GIT_BASE:-https://github.com}" tmp status=0
   tmp="$(mktemp -d)"
   if git clone --quiet --no-checkout --filter=blob:none "${base}/${repo}.git" "${tmp}/repo" \
     && { git -C "${tmp}/repo" checkout --quiet "${ref}" -- "${path}" 2>/dev/null \
       || git -C "${tmp}/repo" checkout --quiet "origin/${ref}" -- "${path}"; } \
     && [[ -f "${tmp}/repo/${path}/SKILL.md" ]]; then
-    mkdir -p "${CACHE_HOME}"
-    cp -R "${tmp}/repo/${path}" "${CACHE_HOME}/${name}"
+    cp -R "${tmp}/repo/${path}" "${destination}/${name}"
   else
     status=1
   fi
@@ -71,7 +70,8 @@ install_external_with_git() {
 
 BACKUP_DIR="${HOME}/.dotfiles-backup/$(date +%Y%m%d%H%M%S)/ai-skills/${AGENT}"
 sources_file="$(mktemp)"
-trap 'rm -f "${EXTERNAL_FILE}" "${sources_file}" "${selected_names_file:-}"' EXIT
+install_dir=""
+trap 'rm -f "${EXTERNAL_FILE}" "${sources_file}" "${selected_names_file:-}"; if [[ -n "${install_dir}" ]]; then rm -rf "${install_dir}"; fi' EXIT
 changed=0
 
 mkdir -p "${SKILL_HOMES[@]}"
@@ -94,21 +94,29 @@ while IFS=$'\t' read -r name repo ref path; do
       printf 'skill-installer が見つかりません: %s\n' "${installer}" >&2
       exit 1
     fi
+    mkdir -p "${CACHE_HOME}" "${STATE_HOME}"
+    install_dir="$(mktemp -d "${CACHE_HOME}/.install.XXXXXX")"
+    printf '  INSTALL %s (%s@%s:%s)\n' "${name}" "${repo}" "${ref}" "${path}"
+    if [[ -n "${installer}" ]]; then
+      "${PYTHON_BIN}" "${installer}" --repo "${repo}" --ref "${ref}" --path "${path}" --dest "${install_dir}"
+    else
+      install_external_with_git "${name}" "${repo}" "${ref}" "${path}" "${install_dir}" || {
+        printf '外部 skill を取得できません: %s\n' "${name}" >&2
+        exit 1
+      }
+    fi
+    if [[ ! -f "${install_dir}/${name}/SKILL.md" ]]; then
+      printf '外部 skill の SKILL.md が見つかりません: %s\n' "${name}" >&2
+      exit 1
+    fi
     if [[ -e "${source_dir}" || -L "${source_dir}" ]]; then
       mkdir -p "${BACKUP_DIR}/external"
       mv "${source_dir}" "${BACKUP_DIR}/external/${name}"
       printf '  BACKUP  %s -> %s\n' "${source_dir}" "${BACKUP_DIR}/external/${name}"
     fi
-    mkdir -p "${CACHE_HOME}" "${STATE_HOME}"
-    printf '  INSTALL %s (%s@%s:%s)\n' "${name}" "${repo}" "${ref}" "${path}"
-    if [[ -n "${installer}" ]]; then
-      "${PYTHON_BIN}" "${installer}" --repo "${repo}" --ref "${ref}" --path "${path}" --dest "${CACHE_HOME}"
-    else
-      install_external_with_git "${name}" "${repo}" "${ref}" "${path}" || {
-        printf '外部 skill を取得できません: %s\n' "${name}" >&2
-        exit 1
-      }
-    fi
+    mv "${install_dir}/${name}" "${source_dir}"
+    rmdir "${install_dir}"
+    install_dir=""
     printf '%s\n' "${wanted_state}" > "${state_file}"
     changed=1
   fi
