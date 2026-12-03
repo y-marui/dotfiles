@@ -39,6 +39,7 @@ _usage() {
 Usage:
   dots status [--no-fetch]
   dots update [--all]
+  dots ai update
 USAGE_HEAD
   _dots_all_domains_help
   cat <<'USAGE_TAIL'
@@ -1106,6 +1107,13 @@ _check() {
 command_name="${1:-help}"
 shift || true
 exit_code_requested=false
+
+# Short form for applying the declared skills without pruning.
+if [[ "${command_name}" == ai && "${1:-}" == update ]]; then
+  shift
+  _require_no_args "$@"
+  set -- apply --skill-only --no-prune
+fi
 
 case "${command_name}" in
   brew|dock|shortcuts|npm|pipx|ghq|ai|claude|codex|copilot)

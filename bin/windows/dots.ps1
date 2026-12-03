@@ -27,6 +27,7 @@ Usage:
   dots status [-NoFetch]
   dots check [--verbose]
   dots update [--all]  # --all: ghq-updateの依存更新対象を.venv/node_modulesがあるリポジトリまで拡張
+  dots ai update
   dots winget {apply|diff|prune|cache}  # N/A: sync merge
   dots ghq    {apply|diff|sync|merge|prune}  # N/A: cache
   dots ai     {apply|diff|prune}  # N/A: sync merge cache（Claude Code・Codex を一括）
@@ -532,6 +533,11 @@ $commandName = if ($args.Count -gt 0) { $args[0] } else { 'help' }
 # 空配列を if 式の出力として代入すると PowerShell のパイプライン展開で $null に潰れる
 # （Set-StrictMode 下で $null.Count がエラーになる）ため、@() でパイプ全体を包んで防ぐ。
 $commandArgs = @($args | Select-Object -Skip 1)
+
+if ($commandName -eq 'ai' -and $commandArgs.Count -gt 0 -and $commandArgs[0] -eq 'update') {
+    if ($commandArgs.Count -gt 1) { throw "unexpected argument: $($commandArgs[1])" }
+    $commandArgs = @('apply', '--skill-only', '--no-prune')
+}
 
 if ($verbSpecs.ContainsKey($commandName)) {
     if (-not (Test-VerbGate -Domain $commandName -VerbArgs $commandArgs)) {

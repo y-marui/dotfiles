@@ -105,6 +105,31 @@ class PrivateSkillsTest(unittest.TestCase):
         self.assertIn("[~source]", result.stdout)
         self.assertNotIn("[~link]", result.stdout)
 
+    def test_failed_download_keeps_existing_skill_and_revision(self):
+        entry = self.seed("private-example")
+        self.private.write_text(json.dumps({"skills": [entry]}))
+        self.run_script("apply")
+        linked_skill = self.home / ".agents/skills/private-example/SKILL.md"
+        original = linked_skill.read_text()
+        state = self.cache / ".sources/private-example"
+        original_state = state.read_text()
+
+        entry["ref"] = "b" * 40
+        self.private.write_text(json.dumps({"skills": [entry]}))
+        codex_home = self.base / "codex"
+        self.env["CODEX_HOME"] = str(codex_home)
+        installer = (
+            codex_home
+            / "skills/.system/skill-installer/scripts/install-skill-from-github.py"
+        )
+        installer.parent.mkdir(parents=True)
+        installer.write_text("raise SystemExit(1)\n")
+
+        self.run_script("apply", expected=1)
+        self.assertEqual(linked_skill.read_text(), original)
+        self.assertEqual(state.read_text(), original_state)
+        self.assertEqual(list(self.cache.glob(".install.*")), [])
+
     def test_duplicate_or_malformed_manifest_stops_before_mutation(self):
         entry = self.seed("duplicate")
         self.public.write_text(json.dumps({"skills": [entry]}))
