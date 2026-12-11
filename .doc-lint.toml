@@ -1,8 +1,33 @@
-# 長くて当然の参照文書・手順書はサイズ検査だけ除く（frontmatter検査は残す）
-exempt_size = [
-  "docs/specification.md",
-  "docs/file-map.md",
-  "docs/self-hosted-runner.md",
-  "docs/raspberry-pi-platform.md",
-  "docs/setup-mac.md",
-]
+# 長くて当然の参照文書・手順書は、サイズの上限を猶予（grace）として個別に宣言する。
+# 上限は現在の大きさより少し上。超えるとブロックされ、上限以内でも毎回警告される。
+# 分割や短縮で標準の上限（200行・6,000トークン）に収まったら、エントリを消す。
+# frontmatter検査は猶予と関係なく残る。
+
+[[grace]]
+path = "docs/specification.md"
+max_lines = 1100
+max_tokens = 30000
+reason = "コマンド・フックの仕様の正本で、機能ごとの節を1ファイルに集約している"
+
+[[grace]]
+path = "docs/file-map.md"
+max_lines = 200
+max_tokens = 7500
+reason = "ファイルレベルの依存関係の一覧表で、行ごとに1ファイルの説明が要る"
+
+[[grace]]
+path = "docs/self-hosted-runner.md"
+max_lines = 380
+max_tokens = 6500
+reason = "セルフホストランナーの構築・運用の手順書（手順を分けると追いにくい）"
+
+[[grace]]
+path = "docs/raspberry-pi-platform.md"
+max_lines = 270
+max_tokens = 4200
+reason = "Raspberry Pi対応の設計と手順の参照文書"
+
+[[grace]]
+path = "docs/setup-mac.md"
+max_lines = 260
+reason = "Macのセットアップ手順書（手順を分けると追いにくい）"

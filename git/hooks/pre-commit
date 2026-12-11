@@ -8,7 +8,7 @@ if [[ "$(git config --local hooks.skip-policy-check 2>/dev/null)" == "true" ]]; 
   exit 0
 fi
 
-# --- doc-lint（警告のみ・commit を止めない。docs/specification.md#doc-lint） ---
+# --- doc-lint（警告とログだけ。止めるのは commit-msg 側。docs/specification.md#doc-lint） ---
 # shellcheck disable=SC2120 # 引数は commit-msg 側だけが渡す
 run_doc_lint() {
   local here tool py

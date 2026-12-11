@@ -44,7 +44,7 @@ commit と push は別の操作として扱い、commit の依頼だけでは pu
 
 - 出力が多いコマンドは、利用可能なら `run-quiet` でラップし、終了コードと警告・エラーを確認する。
   副作用のある操作は出力確認だけを目的に再実行しない。
-  commit 時の doc-lint 警告は見えないため、Markdown を変更したら commit 前に `doc-lint` を実行して直す
+  commit 時の doc-lint 警告は見えず、ブロックが有効だと commit が止まる（回避は commit メッセージの `Doc-Lint-Override: <理由>`）ため、Markdown を変更したら commit 前に `doc-lint` を実行して直す
 - 開発作業の開始時は、`obsidian-project-home --repo <repository-root>` が使えれば解決し、終了コード `0` の場合だけ読む。
   それ以外は推測・新規作成をせず進める。
   正本はリポジトリの docs と Issue
