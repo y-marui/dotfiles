@@ -31,3 +31,8 @@ reason = "Raspberry Pi対応の設計と手順の参照文書"
 path = "docs/setup-mac.md"
 max_lines = 260
 reason = "Macのセットアップ手順書（手順を分けると追いにくい）"
+
+[[grace]]
+path = "ai/skills/weather-check/SKILL.md"
+max_tokens = 4850
+reason = "クラウド同期が SKILL.md だけを対象にするため、references/ に分けられない"
