@@ -1,3 +1,6 @@
+---
+description: "区切りのついた作業を commit・push・PR・merge で main へ反映する共通手順。承認条件と作業単位の見分け方"
+---
 # Ship: 区切りのついた作業をmainへ反映する
 
 `session-handoff`と`session-finish`が共通で使う手順。「このセッションの、区切りのついた作業単位」だけをremoteとmainに反映する。呼び出し元のskillが、このセッションでの`/session-handoff`・`/session-finish`の呼び出しを、ここに書く操作の承認として扱う。

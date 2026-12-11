@@ -1,3 +1,6 @@
+---
+description: "Layout-Check モードで、Word によるページ数・組版の確認、自動化の注意、フォント埋め込みを扱う手順"
+---
 # Word layout verification, automation, and fonts
 
 - Wordでのページ数や組版の再現が提出条件に関わる場合、LibreOfficeなどの代替レンダラによる結果を最終判定に使わない。macOSでは、Computer UseでWordの画面を操作せず、`docx-redline verify-word`（内部でAppleScriptのWord自動化を用い、読み取り専用でページ数・検証PDF・宣言フォント監査を取得する）でページ数・レイアウトを確認する。Wordが使えない、または`verify-word`が失敗する場合は、Wordでの最終確認が未実施であることを明記する。

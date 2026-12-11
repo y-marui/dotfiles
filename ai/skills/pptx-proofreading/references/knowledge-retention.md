@@ -1,3 +1,6 @@
+---
+description: "PPTX 校正の終わりに、再利用できる判断知識を共通原則と SKILL.md のどちらへ記録するかの基準"
+---
 # Retain durable proofreading knowledge
 
 

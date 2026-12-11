@@ -1,3 +1,6 @@
+---
+description: "開発作業の手順。Project Home、作業前の fetch、PR の要否、draft PR と CI の重複、ドキュメント管理、コーディングスタイル、run-quiet"
+---
 # Development Workflow Procedures
 
 `AI_CONTEXT_CLI.md` から、該当する作業時だけ参照する詳細手順。

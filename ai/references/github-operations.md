@@ -1,3 +1,6 @@
+---
+description: "GitHub 運用の手順。merge とブランチ整理、assignee、自動レビュー対応、Issue の言語、クローズ済み Issue、アカウント情報"
+---
 # GitHub Operation Procedures
 
 `AI_CONTEXT_CLI.md` から、該当する作業時だけ参照する詳細手順。

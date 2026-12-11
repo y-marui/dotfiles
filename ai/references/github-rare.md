@@ -1,3 +1,6 @@
+---
+description: "GitHub の使用頻度が低い手順。SSH ホストエイリアスでの gh、Copilot レビューの遅延、Actions 課金エラー、repo-status、新規リポジトリ作成、一括 PR"
+---
 # GitHub Rare Procedures
 
 `AI_CONTEXT_CLI.md` から、該当する作業時だけ参照する詳細手順。

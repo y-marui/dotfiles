@@ -1,3 +1,6 @@
+---
+description: "CLI 作業の環境別手順。ネイティブアプリ検証、iOS Simulator、Warp ラッパー、zsh の単語分割・noclobber・対話プロンプトの注意点"
+---
 # CLI Environment Procedures
 
 `AI_CONTEXT_CLI.md` から、該当する作業時だけ参照する詳細手順。

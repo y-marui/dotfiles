@@ -1,3 +1,6 @@
+---
+description: "ブラウザやネイティブアプリを Computer Use で操作するときに全文読む規約。サイト・アプリの許可、ツール選択、変更と検証の扱いを定める"
+---
 # AI Instructions for Computer Use
 
 ## Scope

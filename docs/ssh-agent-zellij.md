@@ -1,3 +1,6 @@
+---
+description: "Raspberry Pi の SSH 鍵を gpg-agent で扱う設定。転送 agent との優先順位、再起動後の鍵の読み込み・解除、検証、ロールバック"
+---
 # SSH Agent and Zellij
 
 ## Raspberry Pi Configuration

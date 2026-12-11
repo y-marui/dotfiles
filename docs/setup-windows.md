@@ -1,3 +1,6 @@
+---
+description: "Windows Terminal と PowerShell 7 の環境に dotfiles を入れる手順。前提、初期設定、Zellij の維持、Nerd Font、更新"
+---
 # Windows セットアップ
 
 Windows Terminal / PowerShell 7を利用するWindows環境向けの手順。

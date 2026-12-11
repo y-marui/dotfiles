@@ -1,3 +1,6 @@
+---
+description: "DOCX と PPTX の校閲で、対象ファイルと同階層の PROOFREADING.md 系ローカル指示を探して適用する共通手順"
+---
 # Local proofreading instructions (DOCX / PPTX)
 
 DOCX と PPTX の校閲で共通するローカル指示の解決手順。`<fmt>` は `docx` または `pptx` を指す。

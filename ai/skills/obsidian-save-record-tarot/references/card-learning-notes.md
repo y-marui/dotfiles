@@ -1,3 +1,6 @@
+---
+description: "タロットの鑑定 Record に付けるカード学習ノート（一般的な読み）の表の列と、今回の配置の読みの書き方"
+---
 # Card learning notes and reading-of-this-layout sections
 
 - 画像の直下に `保存時の補足：カード学習ノート（一般的な読み）` を置き、AIの今回の解釈より先に読めるようにする。

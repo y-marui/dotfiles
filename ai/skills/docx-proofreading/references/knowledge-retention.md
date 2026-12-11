@@ -1,3 +1,6 @@
+---
+description: "DOCX 校正の終わりに、再利用できる判断知識だけを共通原則・分野別文書・SKILL.md のどこへ記録するかの基準"
+---
 # Retain durable proofreading knowledge
 
 校正作業の最後に、作業中に得た永続的で判断に関わる知識だけを記録する。

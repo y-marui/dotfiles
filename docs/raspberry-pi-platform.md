@@ -1,3 +1,6 @@
+---
+description: "Raspberry Pi 環境の責務分担、リポジトリ構成、OS・イメージ更新とロールバック、再起動後の永続性の確認手順"
+---
 # Raspberry Pi Platform
 
 ## Responsibilities

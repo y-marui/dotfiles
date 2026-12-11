@@ -1,3 +1,6 @@
+---
+description: "DOCX と PPTX の校閲に共通する原則。言語判定、意味と照合箇所の保護、日英他言語のレビュー、コメントの扱い"
+---
 # Cross-format proofreading principles
 
 DOCX と PPTX の校閲では、この文書を必ず全文読んでからレビューする。形式固有の手順は各 skill を優先し、ここでは言語・意味保護・コメントの共通原則だけを定める。
