@@ -7,7 +7,8 @@
 # オプション:
 #   -h, --help          ヘルプを表示
 #
-# 対象範囲は .doc-lint.toml に従う。ログは記録しない。
+# 対象範囲は .doc-lint.toml に従い、除外（[[exclude]]）の一覧・理由・件数も表示する。
+# .doc-lint.toml にエラー（廃止したキーなど）があると終了コード 1。ログは記録しない。
 # commit 時の検査（ステージ済みのみ）は git/hooks/pre-commit が行う。
 
 set -euo pipefail

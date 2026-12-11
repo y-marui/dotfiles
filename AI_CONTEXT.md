@@ -126,7 +126,7 @@ docsへ同じチェックリストを重複させない。公開リポジトリ�
 
 コマンド一覧は [docs/commands.md](docs/commands.md)（`make` 表・`dots` 動詞表）、動作定義は
 [docs/specification.md](docs/specification.md) を参照する。コマンドを変更する前に、変更時に外せない点
-（`dots verbs` の正本、`prune`・`apply` の挙動、`doc-lint`、`dots check`）を
+（`dots verbs` の正本、`prune`・`apply` の挙動、`doc-lint`（警告なしの除外を置かない）、`dots check`）を
 [docs/commands.md](docs/commands.md) の「Rules When Changing Commands」で全文読む。
 
 ## About zprezto

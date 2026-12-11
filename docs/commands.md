@@ -101,7 +101,7 @@ pre-commitで両者の対応関係を検証する。
 | `git-sweep [--all] [--no-pull] [main-branch]` | `git-pull-all`のあと、マージ済みブランチを整理（fast-forward・squash・rebase merge 対応）。`--no-pull`で同期を省く |
 | `chatgpt-export {install\|doctor\|capture}` | 隣接する`chrome-chatgpt-exporter/cli/`を起動。ログイン済みChromeの拡張から会話ZIPを取得。導入・接続・手動代替は[仕様](specification.md#chatgpt-export)を参照 |
 | `obsidian-project-home [check\|ensure] [--repo DIR] [--vault DIR] [--description TEXT]` | Git `origin`と通常領域のProject Home・Area Home `repositories`を照合し、一意の対応先を解決。`ensure`は許可オーナー（`auto_create_owners`）の未登録リポジトリだけ雛形を作る。設定は`dotfiles-private/obsidian/project-home-resolver.conf` |
-| `doc-lint` | カレントのリポジトリの全Markdownのサイズ・frontmatterを検査して表示（commitは止めない・ログなし。ブロックの仕組みは[仕様](specification.md#doc-lint)） |
+| `doc-lint` | カレントのリポジトリの全Markdownのサイズ・frontmatterを検査して表示し、除外の一覧・理由・件数も出す（commitは止めない・ログなし。設定エラーは終了コード1。ブロックの仕組みは[仕様](specification.md#doc-lint)） |
 | `git-survey [main-branch]` | main以外のブランチをlocal/remote別に表示 |
 | `dots ghq get [--dry-run] [--force]` | `host/role`が`work`の端末で、`ghq/get`（dotfiles-private）の宣言のうち未取得のリポジトリを`ghq get`（動詞表の外の独立アクション。`dots update`が呼ぶ） |
 | `ghq-pull [--fetch-only] [-s\|--status-only]` | ghq管理リポジトリ全件をfetch + pull（`-s`はghq-statusで異常のあるリポジトリのみ） |
@@ -132,6 +132,8 @@ SSH からの使い方・制約は [SSH 接続中の Mac の再起動](reboot-ss
 - `dots {claude|codex} apply/prune` と `dots ai` は、dotfiles管理境界内の宣言済み項目だけを対象にする
 - `doc-lint` は commit 時のMarkdown検査（`scripts/doc-lint.py`）。pre-commit は警告とログだけ、commit-msg がサイズ・frontmatterの
   ブロックと `Doc-Lint-Override` を担う。開始日（`DOC_LINT_BLOCK_START` または `~/.config/doc-lint/config.toml` の `block_start`）が
-  未設定なら警告のみ。猶予は `.doc-lint.toml` の `[[grace]]`（`exempt_size` は非推奨）。仕様は docs/specification.md
+  未設定なら警告のみ。サイズの猶予は `.doc-lint.toml` の `[[grace]]`、検査の除外は理由つきの `[[exclude]]`（自分の文書以外だけ）。
+  `exempt_all`・`exempt_size`・`exempt_frontmatter` は廃止で、書くとエラー。警告なしで外す設定は置かない。
+  `hooks.skip-policy-check` で外したcommitは逸脱ログに残り、手動 `doc-lint` と `measure-doc-size.py --inventory` にも出る。仕様は docs/specification.md
 - `dots check` は zsh 起動時に `~/.cache/dots/check-summary` を表示するだけで、完了を待たない
   （macOSはLaunchAgentがログイン時と1時間ごとに実行し、状態変化時だけ通知）

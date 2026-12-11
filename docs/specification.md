@@ -810,13 +810,16 @@ ghqルートとリポジトリ（Makefile付き）を用意し、グループ判
 
 ブロックの開始日が未設定のあいだは、従来どおり警告のみで終了コードは常に0。内部エラー（Python例外）も握りつぶして
 commitを止めない（意図したブロックだけが終了コード10になる）。`hooks.skip-policy-check=true`のリポジトリではフック自体が
-先に終了するため検査しない。Python 3.11以上（`python3`または`python`）が無い環境では静かにスキップする。
+先に終了するため検査しない（他人管理のリポジトリ向け）。ただし黙っては外せず、`commit-msg`が`doc-lint.py --log-skip`で
+スキップしたcommitを[偏差ログ](#deviation-log-and-doc-lint-override)に残す。Python 3.11以上（`python3`または`python`）が無い環境では静かにスキップする。
 Python標準ライブラリのみ。
 
 手動実行用に`doc-lint`コマンド（`bin/unix/doc-lint`・`bin/windows/doc-lint.ps1`）がある。`scripts/doc-lint.py --all`を呼び、
 カレントのリポジトリの作業ツリー（追跡・未追跡、`.gitignore`除く）のMarkdownを検査対象範囲に従って全件、標準出力へ出す。
 ログは書かず、10件の省略もせず、commitを止めない。末尾にブロックの状態、猶予（`[[grace]]`）の残数、対象のない猶予の
-エントリを出す。フックと違い内部エラーは握りつぶさず表示する。
+エントリ、除外（`[[exclude]]`）の一覧・理由・件数、そのリポジトリで`hooks.skip-policy-check`が有効かどうか
+（有効なら偏差ログのスキップ件数つき）を毎回出す。フックと違い内部エラーは握りつぶさず表示し、`.doc-lint.toml`に
+エラー（廃止したキー・理由のないエントリなど）があれば終了コード1で終わる。
 
 - 検査対象はステージ済み（index内容）のファイルだけ。編集していないファイルは判定しない。HEADとの比較もしない
   （ブロックはファイルの現在の大きさだけで決める）
@@ -832,13 +835,14 @@ Python標準ライブラリのみ。
 `.doc-lint.toml`があればそれを優先する。すべて省略可能で、読めない・型が違う場合は既定にする。
 
 ~~~toml
-scope = "default"   # "default"（上記）または "all"（docs/dev-charter/** も含める）
-exempt_all = []          # 検査から完全に除く（サイズ・frontmatterとも）
-exempt_frontmatter = []  # frontmatter検査だけ除く
-exempt_size = []         # 非推奨: 猶予（[[grace]]）へ移す。下の「exempt_sizeの移行」を参照
+scope = "default"   # "default"（上記）または "all"（docs/dev-charter/** も含める）。広げるだけで、狭める手段ではない
+
+[[exclude]]              # すべての検査から外す（複数書ける）。自分の文書ではないものだけ
+path = "vendor/**"       # glob（他の項目と同じ書式）。必須
+reason = "取り込んだ他人の文書"  # 必須。空・欠落ならそのエントリは無視して（検査して）エラーを出す
 
 [[grace]]                # サイズの猶予（複数書ける）
-path = "docs/big.md"     # glob（他の項目と同じ書式）
+path = "docs/big.md"     # glob
 max_lines = 450          # 行数の上限。max_tokensと少なくとも一方が必要（どちらも正の整数）
 max_tokens = 9000
 reason = "長い一次資料の転記"   # 必須。空なら、そのエントリは無視して理由を警告する
@@ -846,6 +850,23 @@ reason = "長い一次資料の転記"   # 必須。空なら、そのエント�
 
 globはgitignore風で、パスはリポジトリ基準。`**`はディレクトリをまたぎ、`*`と`?`は`/`にマッチしない。
 `/`を含まないパターンはファイル名だけに対して全階層でマッチする（例: `CHANGELOG*.md`）。
+
+警告なしで検査を外す設定は置かない。`exempt_all`・`exempt_size`・`exempt_frontmatter`は廃止し、書いてあると**エラー**
+（手動`doc-lint`は終了コード1、警告にも毎回表示）で、**設定自体は効かない**（その文書は検査される）。未知のキー・不正な
+`scope`・読めない`.doc-lint.toml`もエラーで、読めないときは設定全体を無視して標準の上限で検査する。
+
+### Exclude
+
+`[[exclude]]`は、vendor・subtree・生成物・原文照合のあるファイル、設定として読み込まれるためfrontmatterを付けられない
+ファイルなど、自分の文書として検査できないものだけをサイズ・frontmatterの両方から外す。自分の文書を大きいから、
+frontmatterが面倒だからという理由で外さない（サイズは`[[grace]]`、frontmatterは付ける）。
+
+- `path`と`reason`は必須。どちらかが空・欠落のエントリは無視する（そのファイルは検査される）
+- 手動`doc-lint`は毎回、エントリごとのglob・理由・除外したファイル数と合計を出す。どのファイルにも一致しない
+  エントリは「matches no Markdown file in scope」と報告する（組み込みの対象外と重なるものも同様）。除外したファイル名は
+  出さない（`private/`配下の名前を出さないため）
+- `scope`は`default`が組み込みの最小の対象で、`all`は`docs/dev-charter/**`を足すだけ。どちらも検査対象を、
+  この組み込みより狭めない（狭められるのは`[[exclude]]`だけで、理由と報告がつく）
 
 ### Checks
 
@@ -856,8 +877,9 @@ globはgitignore風で、パスはリポジトリ基準。`**`はディレクト
   警告の値は`no-frontmatter`・`no-description`・`empty-description`・`multiline-description`。
   このうち、`description`が無い`no-frontmatter`・`no-description`・`empty-description`はブロック対象。
   `multiline-description`は警告のみ。
-  除外: `README*`、`CHANGELOG.md`、`CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`、`DEVELOPING.md`、
-  `LICENSE*`、`.github/**`（`exempt_frontmatter`で追加できる）。`read_when`は任意で、無くても警告しない
+  組み込みの除外（ファイル名で判定。設定では増やせない。付けられないものは`[[exclude]]`）: `README*`、`CHANGELOG.md`、
+  `CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`、`DEVELOPING.md`、`LICENSE*`、`AGENTS.md`、`CLAUDE.md`
+  （ツールが設定としてそのまま読み込む）、`.github/**`。`read_when`は任意で、無くても警告しない
   （`docs/**`とAI向け文書では書くことを推奨する）
 
 ### Blocking schedule
@@ -888,30 +910,32 @@ globはgitignore風で、パスはリポジトリ基準。`**`はディレクト
 - 手動`doc-lint`は、猶予のあるファイルの一覧と残数（`grace: N file(s) remaining`）、対象のないエントリを出す
 - `reason`が空・欠落、上限が無いか正の整数でないエントリは無視し、`doc-lint`の警告に理由を出す（黙って除外しない）
 
-### Migrating exempt_size
+### Migrating removed settings
 
-`exempt_size`は黙ってサイズ検査を外せるため非推奨。残っていると、その設定のファイルは毎回
-`exempt_size is deprecated`の警告を出す（上限なし・ブロックしないが、黙っては除外しない）。
-既存の`.doc-lint.toml`を持つリポジトリ（obsidian-vault、dotfilesなど）は、次の手順で移行する。
+廃止した設定を持つ`.doc-lint.toml`は、次のとおり書き換える（書き換えるまでエラーが毎回出る）。
 
-1. `doc-lint`（手動）または`measure-doc-size`で、`exempt_size`のファイルの現在の大きさを測る
-2. ファイルごとに`[[grace]]`を書く。`path`は元のglob、`max_lines`・`max_tokens`は現在の大きさより少し上、`reason`は
-   長くてよい理由（空は不可）にする
-3. `exempt_size`を削除する
+1. `exempt_size`: `doc-lint`（手動）または`measure-doc-size`でファイルの現在の大きさを測り、ファイルごとに`[[grace]]`を
+   書く。`path`は元のglob、`max_lines`・`max_tokens`は現在の大きさより少し上、`reason`は長くてよい理由（空は不可）にする
+2. `exempt_frontmatter`: frontmatter（`description`）を付ける。`AGENTS.md`・`CLAUDE.md`は組み込みで除外済み。ツールが
+   そのまま読み込むなど付けられないものだけ、`[[exclude]]`に理由つきで書く
+3. `exempt_all`: 自分の文書ではないものだけ`[[exclude]]`に書き換える。自分の文書は検査対象に戻す
 
 ### Deviation log and Doc-Lint-Override
 
 警告ごとに`~/.local/state/doc-lint/deviations.log`（リポジトリ外。ディレクトリは自動作成）へTSVで追記する。
 列は、ISO8601時刻・リポジトリ名（worktreeでも本体のリポジトリ名）・ファイル（リポジトリ基準の相対パス）・検査名
 （`lines`・`tokens`・`frontmatter`・`size-bytes`）・値・上限（frontmatterは`-`）。ファイルの内容は記録しない。
-「あと少しでブロック」と猶予の警告は記録しない。テストでは環境変数`DOC_LINT_LOG`でログの場所を差し替える。
+「あと少しでブロック」と猶予の警告は記録しない。`hooks.skip-policy-check`でフックを外したcommitは、`commit-msg`が1commitに
+つき1行、検査名`skip-policy-check`・ファイル`-`・値（ステージされたMarkdownの数）・上限`-`で記録する。
+月次の棚卸し（`measure-doc-size.py --inventory`）は、`CFG!`列（`.doc-lint.toml`のエラー数）と、
+`hooks.skip-policy-check`が有効なリポジトリの一覧を出す。テストでは環境変数`DOC_LINT_LOG`でログの場所を差し替える。
 
 commitメッセージに`Doc-Lint-Override: <理由>`の行があると、`git/hooks/commit-msg`がブロックを回避してcommitを通し、
 理由を7列目に付けた行を追記する（pre-commit時の行は残るため、同じ警告が理由なし・理由ありの2行になる。
 集計では7列目の有無で区別する）。理由が空なら回避にならない。ブロックされたときの出力にも、この回避方法を表示する。
 
 回帰テストは[scripts/test-doc-lint.sh](../scripts/test-doc-lint.sh)（一時リポジトリ・一時ログのみ。開始日・日程表・
-ブロック・警告・猶予・Overrideと、グローバルフック経由でブロックされるcommitが失敗することを含む）。
+ブロック・警告・猶予・除外・廃止したキーのエラー・スキップの記録・Overrideと、グローバルフック経由でブロックされるcommitが失敗することを含む）。
 
 ## vault-move-notes
 
