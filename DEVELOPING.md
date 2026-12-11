@@ -103,7 +103,7 @@ pre-commitで検証する。`dots verbs` で現在のテーブルを確認でき
 
 詳細は [AI_CONTEXT.md](AI_CONTEXT.md) を参照。要点のみ:
 
-- **OS 別実装**: macOS/Raspberry Pi は zsh/bash/sh ネイティブ、Windows は PowerShell ネイティブ。片方の実装をラッパー経由で呼び出さない（[AI_CONTEXT.md#OS別実装の方針](AI_CONTEXT.md)）
+- **OS 別実装**: macOS/Raspberry Pi は zsh/bash/sh ネイティブ、Windows は PowerShell ネイティブ。片方の実装をラッパー経由で呼び出さない（[docs/os-implementation-policy.md](docs/os-implementation-policy.md)）
 - **bin/unix ⇔ bin/windows・.sh ⇔ .ps1 の対応**: 原則両OSに実装する。片方専用にする場合は `scripts/check-bin-parity.sh` / `scripts/check-sh-ps1-parity.sh` の `EXCEPTIONS` に理由を追記する
 - **シェルスクリプト**: 先頭に `set -euo pipefail`、ShellCheck 準拠
 - **CLIコマンド**: `bin/unix/`・`bin/windows/` の新規カスタムコマンドは `-h`/`--help`
