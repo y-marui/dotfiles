@@ -24,7 +24,7 @@ CLI・Coding・リポジトリ・Git/GitHub の作業は
 | [`ai/AI_CONTEXT.md`](../ai/AI_CONTEXT.md) | `~/.ai/AI_CONTEXT.md` | 全エージェント共通グローバル指示 |
 | [`ai/AI_CONTEXT_COMPUTER_USE.md`](../ai/AI_CONTEXT_COMPUTER_USE.md) | `~/.ai/AI_CONTEXT_COMPUTER_USE.md` | Computer Use固有の許可・操作ルール |
 | [`ai/AI_CONTEXT_CLI.md`](../ai/AI_CONTEXT_CLI.md) | `~/.ai/AI_CONTEXT_CLI.md` | CLI・Coding・リポジトリ・Git/GitHub固有の作業ルール |
-| [`ai/claude/settings.json`](../ai/claude/settings.json) | `~/.claude/settings.json` | ツール許可・フック設定 |
+| [`ai/claude/settings.json`](../ai/claude/settings.json) | `~/.claude/settings.json` | ツール許可・拒否（`permissions.deny`）・フック・`cleanupPeriodDays`（90日） |
 | [`ai/claude/CLAUDE.md`](../ai/claude/CLAUDE.md) | `~/.claude/CLAUDE.md` | 共通contextをインポート（補完規約はContext Routingで参照） |
 | [`ai/claude/hooks/`](../ai/claude/hooks/) | `~/.claude/hooks/` | タスク完了通知フック |
 | [`ai/skills/`](../ai/skills/) | `~/.claude/skills/<skill-name>/` | Codex と共有する個人 skill |
@@ -32,6 +32,11 @@ CLI・Coding・リポジトリ・Git/GitHub の作業は
 | [`ai/claude/mcp/`](../ai/claude/mcp/) | Claude Code user scope | MCP の宣言と実態との差分・追加 |
 | [`ai/claude/plugin/`](../ai/claude/plugin/) | Claude Code user scope | marketplace / plugin の宣言と実態との差分・追加 |
 | [`CLAUDE.md`](../CLAUDE.md) | — | リポジトリ固有指示（`@./AI_CONTEXT.md` をインポート） |
+
+`permissions.deny` は、秘密情報の読み取り（`~/.ssh`、`.env*`）、`rm -rf`、強制 push、`find` の
+`-delete`・`-exec`・`-execdir`、`pandoc` の `--filter`・`--lua-filter` を `run-quiet` 修飾版と合わせて拒否する。
+`find`・`pandoc` 本体の読み取り用途は allow のままにする。`.env.example` など `.env*` に一致するファイルも
+読めなくなるため、必要なときはそのプロジェクトの `.claude/settings.local.json` で扱う。
 
 `dots claude {diff|apply|prune}` は MCP・plugin・skill をまとめて処理する。
 `--mcp-only`、`--plugin-only`、`--skill-only` で対象を1種類に限定できる。

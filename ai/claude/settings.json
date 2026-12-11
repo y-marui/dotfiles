@@ -1,6 +1,7 @@
 {
   "advisorModel": "opus",
   "agentPushNotifEnabled": true,
+  "cleanupPeriodDays": 90,
   "enabledPlugins": {
     "pyright-lsp@claude-plugins-official": true,
     "swift-lsp@claude-plugins-official": true
@@ -68,7 +69,27 @@
       "WebFetch",
       "WebSearch"
     ],
-    "defaultMode": "auto"
+    "defaultMode": "auto",
+    "deny": [
+      "Bash(find * -delete*)",
+      "Bash(find * -exec*)",
+      "Bash(find * -execdir*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(pandoc * --filter*)",
+      "Bash(pandoc * --lua-filter*)",
+      "Bash(rm -rf:*)",
+      "Bash(run-quiet find * -delete*)",
+      "Bash(run-quiet find * -exec*)",
+      "Bash(run-quiet find * -execdir*)",
+      "Bash(run-quiet git push --force:*)",
+      "Bash(run-quiet git push -f:*)",
+      "Bash(run-quiet pandoc * --filter*)",
+      "Bash(run-quiet pandoc * --lua-filter*)",
+      "Bash(run-quiet rm -rf:*)",
+      "Read(**/.env*)",
+      "Read(~/.ssh/**)"
+    ]
   },
   "statusLine": {
     "command": "$HOME/.claude/hooks/status.sh",
