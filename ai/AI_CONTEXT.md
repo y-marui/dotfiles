@@ -1,3 +1,6 @@
+---
+description: "全エージェントが常時読むグローバル共通原則。優先順位、補完規約の振り分け、対話・文体・安全の規則を定める"
+---
 # Global AI Instructions
 
 ## Scope and Precedence

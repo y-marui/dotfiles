@@ -1,3 +1,6 @@
+---
+description: "dotfiles-private の役割、作成方法、設定ファイル、シェル設定の層、アプリのショートカット、構造の契約"
+---
 # dotfiles-private Repository
 
 `dotfiles-private` は、公開できない設定データと宣言的なリンク対応表だけを保持する。

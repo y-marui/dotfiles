@@ -1,3 +1,6 @@
+---
+description: "macOS の前面アプリで「サービス」メニューを Control + Option + S で開くショートカットの設定、実装、変更・削除の方法"
+---
 # Services Menu Shortcut
 
 macOSの前面アプリで「サービス」の一覧を開く。キーは

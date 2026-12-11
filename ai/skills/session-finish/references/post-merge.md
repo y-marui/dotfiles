@@ -1,3 +1,6 @@
+---
+description: "session-finish の Step 5 で、main への merge 後に実機・環境へ反映するコマンドの選び方と実行条件、報告の形"
+---
 # Post-merge: 実機・環境への反映
 
 mainへのmerge後に、成果物をユーザーの実機や環境へ反映する手順。`session-finish`のStep 5で読む。`session-handoff`では実行しない（作業を続ける途中で実機を更新しないため）。

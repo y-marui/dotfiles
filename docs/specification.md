@@ -1,3 +1,6 @@
+---
+description: "dotfiles の主要コマンド・フック・スクリプトの動作定義の正本。リンク、dots 各動詞、doc-lint などを機能ごとに記す"
+---
 # Specification
 
 コマンド一覧は [commands.md](commands.md) を参照。ここでは主要コマンドの動作定義のみを記す。

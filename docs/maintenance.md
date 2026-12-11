@@ -1,3 +1,6 @@
+---
+description: "docs/ の更新案をローカル LLM に作らせるプロンプト集。architecture.md・file-map.md の更新と dev-charter スクリプトの同期用"
+---
 # Maintenance
 
 `docs/` ファイルの更新案をローカル LLM で作るためのプロンプト集。ローカル LLM は読み取り専用で使用し、主担当 AI が根拠と実ファイルを照合してから確認済みの更新案だけを保存する（[AI_COLLABORATION_RULES.md](dev-charter/AI_COLLABORATION_RULES.md) の Local LLM Delegation 参照）。

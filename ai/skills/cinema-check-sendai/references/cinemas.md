@@ -1,3 +1,6 @@
+---
+description: "仙台の映画館（TOHO シネマズ、MOVIX、フォーラム）の公式入口と作品一覧の URL。上映作品を調べるときの情報源"
+---
 # Official Cinema Sources
 
 入口のURLや構造は変わり得る。リンク切れ時は公式サイト内を探し直す。

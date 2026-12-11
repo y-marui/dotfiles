@@ -1,3 +1,6 @@
+---
+description: "dotfiles のモジュール構成、エントリポイント、ディレクトリ構造、主要な依存関係を概観する"
+---
 # Architecture
 
 ## Overview

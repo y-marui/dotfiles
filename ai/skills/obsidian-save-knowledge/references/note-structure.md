@@ -1,3 +1,6 @@
+---
+description: "調査・比較系の Knowledge ノートに含める項目と構成の詳細（主題、比較軸、結論、候補比較など）"
+---
 # Note structure details
 
 - 主題と要点

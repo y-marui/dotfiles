@@ -1,3 +1,6 @@
+---
+description: "session-handoff の役割（solo・main・sub）の判定方法と、役割ごとの Project Home・反映・報告の違い"
+---
 # Role: solo / main / sub
 
 呼び出しの引数（`sub`・`main`・`solo`）を優先し、なければ`list_sessions {linked:true}`で判定する。このセッションが起動した子セッションがあれば`main`、なければ`solo`とみなす。サブセッションとして起動されたと依頼文や会話から分かる場合は`sub`とする。

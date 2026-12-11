@@ -1,3 +1,6 @@
+---
+description: "App Store Connect にアプリを登録・提出準備するときの入力手順。連絡先やURLなど個人情報の値は ~/.identity から取る"
+---
 # App Store Connect Procedures
 
 `AI_CONTEXT_CLI.md` から、該当する作業時だけ参照する詳細手順。

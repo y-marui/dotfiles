@@ -1,3 +1,6 @@
+---
+description: "調査内容を Knowledge として保存するとき、既存ノートへ統合するか新規ノートにするか、保存先をどう選ぶかの基準"
+---
 # Destination selection details
 
 - ユーザーが保存先を明示した場合は、vault規約と矛盾しない限り従う。

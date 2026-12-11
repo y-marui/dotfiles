@@ -1,3 +1,6 @@
+---
+description: "Windows（Git Bash）と WSL を扱う手順。空の標準入力での python -、wsl.exe へのインラインスクリプト、Mac から SSH 越しに WSL を実行する方法"
+---
 # Windows and WSL Procedures
 
 `AI_CONTEXT_CLI.md` から、該当する作業時だけ参照する詳細手順。
