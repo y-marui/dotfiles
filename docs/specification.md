@@ -1,6 +1,6 @@
 # Specification
 
-コマンド一覧は [AI_CONTEXT.md](../AI_CONTEXT.md) の「よく使うコマンド」を参照。ここでは主要コマンドの動作定義のみを記す。
+コマンド一覧は [commands.md](commands.md) を参照。ここでは主要コマンドの動作定義のみを記す。
 
 ## Install / Link
 

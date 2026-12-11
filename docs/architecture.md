@@ -27,7 +27,7 @@ macOS・Raspberry Pi・Windows の開発環境設定をシンボリックリン�
 | `templates/dotfiles-private/` | private repository の安全な `.example` 付き雛形 |
 | `docs/` | 設計ドキュメント（本ファイルを含む） |
 
-詳細は [AI_CONTEXT.md](../AI_CONTEXT.md) の「ディレクトリ構成と責務」を参照。
+詳細は [repository-layout.md](repository-layout.md) の「Directory Structure and Responsibilities」を参照。
 
 ## Key Dependencies
 | ツール | 用途 |

@@ -9,6 +9,11 @@ _最終更新: 2026-10-19_
 | ファイル | 役割 | 主な依存先 |
 |---|---|---|
 | `README.md` | 概要・セットアップと、`docs/commands.md`・`ai-configuration.md`・`zellij-ssh-wrapper.md`・`local-settings.md`・`security-hooks.md` への入口 | 各文書 |
+| `docs/os-implementation-policy.md` | `AI_CONTEXT.md`から分けたOS別実装の詳細（ラッパー禁止・`*.cmd`シム・parity） | `scripts/check-bin-parity.sh`、`scripts/check-sh-ps1-parity.sh` |
+| `docs/repository-layout.md` | `AI_CONTEXT.md`から分けたディレクトリ構成・shell責務表・zprezto | `shell/`、`scripts/setup-prezto.sh` |
+| `ai/references/github-pr-operations.md` | `AI_CONTEXT_CLI.md`から分けたGitHub PR運用（MCP書込失敗時・連続merge・on hold） | `ai/AI_CONTEXT_CLI.md` |
+| `ai/references/workspace-and-mcp.md` | `AI_CONTEXT_CLI.md`から分けた作業ディレクトリとMCP登録scope | `ai/AI_CONTEXT_CLI.md` |
+| `ai/skills/{session-handoff,obsidian-save-record}/references/` | 各SKILL.mdから分けた分類表・アーカイブ手順・特殊会話の規則 | 各`SKILL.md` |
 
 ## Raspberry Pi Platform
 

@@ -55,9 +55,7 @@ ChatGPT会話の原資料取得・照合は、取得前に[共通手順](referen
 上書きせず、内容を確認して統合できる場合だけ統合する。独立した会話なら、意味の異なる
 topic を付ける。
 
-モーニングジャーナルの実行プロンプトが必要なら、vault の `system/prompts/morning-journal.md` を読む。
-
-英会話の実行プロンプトは`system/prompts/english-conversation-trainer.md`。英会話Recordのtopicには`english-conversation-<theme>`を使う。元の言い間違いや会話中の訂正・補助も発話順に残し、自然な英語へ書き換えない。過去の会話に終了後レビューがある場合も保持するが、保存時に新規追加しない。復習教材は、依頼があれば`note-create-english-conversation-article`で別の記事として作る。
+モーニングジャーナル・英会話の実行プロンプトと英会話Recordのtopicは、[references/special-conversations.md](references/special-conversations.md) の「実行プロンプトとtopic」を読んで従う。
 
 ## Write the conversation faithfully
 
@@ -74,22 +72,13 @@ topic を付ける。
 - 既存Recordを更新するときは、既存の`description`と`project`を削除・書き換えせず、空の場合だけ上の規則で補う。
 - Privateの既存Recordへ、この規則を遡及して付けない。
 
-モーニングジャーナルのSummaryでは、会話に現れた気分・関心、生活と研究の主題、研究上の観察・未解決の問い・研究アイデア・小プロジェクト案、本人が選んだ今日の行動から重要なものを短く拾う。観察と解釈、問いとアイデア、提案と決定済みの行動を混同せず、AIの提案を本人の着想・決定にしない。全項目を固定欄として設けたり、会話にない内容を補ったりせず、全文の対話はDetailed recordに保つ。
+モーニングジャーナルのSummaryを書くときは、[references/special-conversations.md](references/special-conversations.md) の「モーニングジャーナルのSummary」を読んで従う。
 
 画像・添付はユーザーの指定範囲で保存し、隣接の`-img/`・`-assets/`と相対リンクを使う。外部画像の追加収集は出典・権利を確認する。認証情報は転記しない。
 
 ## Archive the source ChatGPT conversation
 
-Recordと保存対象の画像・添付を保存し、全文・発話順・相対リンクを検証した後、元のChatGPT会話を標準でアーカイブする。Knowledge・Project・Tarot・Zoteroから本skillを使う場合も同じ条件を適用し、当該依頼の成果物すべての保存・検証を終えてから実行する。
-
-- 判定は保存対象の可視本文・画像・添付について行う。原本JSON・Markdown・補足と保存結果の発話順・内容・実体・相対リンクを照合し、問題がなければ追加確認を求めずアーカイブまで進める。CLIの`ok: true`、`status`、`issueCount`だけで完了・未完了を決めない。
-- 本文・保存対象添付の欠落や未復元、原資料と保存結果の未解決の不一致、書き込み・検証失敗、対象同定不能がある場合はアーカイブせず、保存できた範囲と理由を報告する。具体的な欠落の疑いを、単なる未確認として無視しない。
-- `visible-summary`（表示可否未確認の思考要約）と一律の`verification`（元画面未照合）は、それだけでは本文欠落やアーカイブ停止の根拠にしない。未確認範囲をSourceに残し、完全な画面再現を保証しない。明示的に保存を求められた要素、または取得資料から可視と確認できる要素が欠けていれば停止条件に含める。
-- 取得不具合は[共通手順のIssue引き継ぎ](references/exported-chat.md#report-acquisition-problems)に従って拡張機能側へ記録する。Issue化は欠落の解消ではなく、保存対象が欠けている間はアーカイブしない。
-- 現在の保存依頼で参照された元会話だけを対象にする。タイトルだけで同定せず、参照URL・会話IDと原資料の一致を確認する。ZIPだけで元会話を一意に特定できない場合も実行しない。既存Recordや過去の保存会話を一括アーカイブしない。
-- 利用可能な公式ツールでChatGPT会話のアーカイブを行う。Codex appでは`set_thread_archived`へ`source: "chatgpt"`、対象の`threadId`、`archived: true`を明示する。Codex taskや実行中の保存作業チャットを誤って対象にしない。
-- ツールの成功結果を確認してから「アーカイブ済み」と報告する。既にアーカイブ済みならそのままにし、解除や削除をしない。手段がない・失敗・結果不明なら保存成果物を維持し、「保存済み／アーカイブ未完了」と理由を分けて報告する。Computer Use・画面キャプチャ・人への操作依頼へ切り替えない。
-- commit・pushはアーカイブの前提にせず、別途の明示依頼がある場合だけ行う。
+Recordと保存対象の画像・添付を保存し、全文・発話順・相対リンクを検証した後、元のChatGPT会話を標準でアーカイブする。アーカイブを実行する前に、[references/archive-source-chat.md](references/archive-source-chat.md) を全文読んで従う（実行条件・停止条件・対象の同定・報告もそこにある）。Knowledge・Project・Tarot・Zoteroから本skillを使う場合も同じ条件を適用する。
 
 ## Verify and report
 

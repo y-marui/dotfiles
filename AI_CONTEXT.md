@@ -1,3 +1,7 @@
+---
+description: dotfiles リポジトリの AI 向けコンテキスト（参照順序、環境、運用ルール、変更時の注意）。このリポジトリで作業する前に全文読む。
+---
+
 # dotfiles — AI Context
 
 ## Reference Order
@@ -84,77 +88,19 @@ Windows では対応する `scripts/*.ps1` を、それ以外では `scripts/*.s
 
 - macOS / Raspberry Pi 向けスクリプトは zsh / bash / sh でネイティブに実装する
 - Windows 向けスクリプトは PowerShell でネイティブに実装する（Windows で zsh は使わない）
-- 他 OS 向けの実装（bash スクリプト等）を `*.cmd` 等のラッパー経由で別 OS から
-  呼び出す設計は避け、各 OS のネイティブシェルで書き直す
-  （例: `bin/windows/dots.ps1` は `bin/unix/dots`（bash版）のロジックをPowerShellに
-  移植したもの。`bin/windows/*.ps1` は全てこのパターン）
-- Windows で bare コマンド名（拡張子なし）から呼べるようにするには `*.cmd` シムが必須。
-  `$env:PATHEXT` に `.PS1` は含まれておらず、`pwsh -File` を呼ぶだけの薄い `*.cmd`
-  （`bin/windows/dots.cmd` 等）と併置する構成にする。これは PowerShell の意図的な
-  セキュリティ設計（なりすまし実行やダブルクリックでの誤実行を防ぐため）であり
-  回避すべきではない
-- `bin/unix/`（拡張子なしのbash/zshスクリプト）と `bin/windows/`（`*.ps1` + `*.cmd`）
-  は別ディレクトリに分離する。同じ `bin/` に混在させると、Unix側で `bin` 全体を
-  `~/.local/bin/dotfiles` へリンクした際に `*.cmd` が紛れ込んでしまうため
-- **コマンドは原則両OSに実装し、`bin/unix/` と `bin/windows/` の対応関係を保つ**
-  （片方専用は明確な理由がある場合のみ許容: 例 `install-my-apps` はmacOS専用の
-  .appインストーラー）。`scripts/check-bin-parity.sh` が pre-commit でこの対応
-  関係を検証する。片方専用にする場合はスクリプト内の `EXCEPTIONS` に理由を追記する
-- `bin/` 以外の `.sh`/`.ps1` も同様に対応関係を保つのが原則。OS固有で片方にしか
-  存在しないと分かっているもの（macOS/Raspberry Pi専用スクリプト、Windows専用の
-  `dots.ps1` 未実装サブコマンド向けスクリプト等）だけ、理由付きで例外にする。
-  `scripts/check-sh-ps1-parity.sh` が pre-commit でこの対応関係を検証する。
-  片方専用にする場合はスクリプト内の `EXCEPTIONS` に理由を追記する
+
+他 OS 向け実装のラッパー呼び出しの禁止、`*.cmd` シム、`bin/` の OS 別分離、両 OS の対応関係（parity）と例外は、
+`bin/`・`scripts/` を追加・変更する前に [docs/os-implementation-policy.md](docs/os-implementation-policy.md) を全文読んで従う。
 
 ## Zellij Auto-Attach and SSH Wrapper
 
-挙動の説明は [docs/zellij-ssh-wrapper.md](docs/zellij-ssh-wrapper.md)を参照する。実装で守る点:
-
-- 起動条件: macOS は `$TERM_PROGRAM == "iTerm.app"` または `$SSH_CONNECTION`、Raspberry Pi は
-  `$SSH_CONNECTION` のみ、Windows(pwsh) は `$env:WT_SESSION` または `$env:SSH_CONNECTION`
-- `NO_ZELLIJ=1` または `$ZELLIJ` 設定済みならスキップ。エディタ等のサブプロセスのシェルも条件外でスキップ
-- Windowsは対話的なWindows Terminal/SSH接続でホスト名セッションを作成し、切断後もZellijサーバーを維持する。
-  入力不能を避けるため`attach --create-background`やScheduled Taskによる事前作成は使わない
-- WindowsのPowerShellプロファイルは`$env:SHELL`を`pwsh.exe`にし、専用設定
-  `terminal/zellij/windows/config.kdl`でも`default_shell "pwsh.exe"`を明示する
-- Zellijは macOS/Raspberry Pi/ネイティブWindows のすべてで`0.45.1`に固定する
-- macOSのiTerm2では、0.44.xでアイドル中の全画面再描画がCSI 2026（同期出力）で囲まれず点滅した
-  （#31、0.45.1で解消）。固定版を更新するときは次を確認する:
-  - iTerm2の通常シェルは常にZellij内になる（`zellij attach -c ... && exit`のため、デタッチでシェルが
-    終了し再attachされる）。`NO_ZELLIJ=1`はネスト起動を止めないので、外側のZellijが描画して検証にならない。
-    シェルを経由せず`osascript`で`create window with default profile command "env NO_ZELLIJ=1 script -q <log> <zellij> ..."`
-    のように直接起動する
-  - `script`のログで`ESC[?2026h`/`ESC[?2026l`が対応して出ること、出力の大半がその内側にあること、
-    本番の`config.kdl`で数分アイドルにして点滅・プロンプト断片の重複・意図しない改行がないことを見る
-  - 新しいバージョンは旧バージョンと別のセッション領域を使う（旧セッションには新クライアントから接続できない）
-- `ssh` ラッパー（zsh/bash/pwsh共通）は Zellij 内で新タブ（既定・`--new`）、`--same` で縦分割ペインに接続し、
-  接続先では auto-attach する。`--no-zellij` は `NO_ZELLIJ=1` を渡して無効化する
+挙動の説明は [docs/zellij-ssh-wrapper.md](docs/zellij-ssh-wrapper.md)を参照する。実装で守る点（起動条件、Windows、
+バージョン固定と更新時の確認、`ssh` ラッパー）は同ファイルの「Implementation Rules」にあり、Zellij・`ssh` ラッパーを変更する前に全文読んで従う。
 
 ## Directory Structure and Responsibilities
 
-```
-dotfiles/
-├── bin/
-│   ├── unix/       # カスタムコマンド（zsh/bash、拡張子なし）— ~/.local/bin/dotfiles にリンク（Unix）
-│   └── windows/    # カスタムコマンド（*.ps1 ネイティブ実装 + bareコマンド名用*.cmdシム）— 同（Windows）
-├── shell/          # zsh / bash / sh 設定ファイル
-├── git/            # gitconfig、gitignore_global、エイリアス
-│   └── gitconfig.d/
-├── terminal/       # Zellij、p10k、PowerShell 設定
-├── karabiner/      # Karabiner-Elements 設定（macOS専用。詳細は docs/karabiner-rdp-jis.md）
-├── ai/
-│   ├── skills/     # Claude Code / Codex で共有する Agent Skills
-│   ├── codex/      # Codex 固有の skill / plugin / MCP 宣言
-│   ├── claude/     # Claude Code 固有の設定と skill / plugin / MCP 宣言
-│   ├── copilot/    # GitHub Copilot 設定ドキュメント
-├── macos/          # Brewfile、macOS defaults スクリプト
-├── windows/        # WingetPin（winget一時pin宣言）
-├── host/           # マシン固有設定（コミット対象外）
-├── ghq/            # ghq-update の更新対象（keep-up-to-date）の宣言管理スクリプト（宣言ファイルは dotfiles-private）
-├── scripts/        # install / uninstall / check / init スクリプト
-├── docs/           # 設計ドキュメント
-└── .github/        # GitHub / Copilot 設定
-```
+ディレクトリ構成と各責務、`shell/` 配下の各ファイルに書くもの・書かないもの（`profile` は sh 互換構文のみ等）は
+[docs/repository-layout.md](docs/repository-layout.md) にある。ファイルやディレクトリを追加・移動する前、shell 設定を変更する前に読む。
 
 ## Documentation and Task Management
 
@@ -169,20 +115,6 @@ docsへ同じチェックリストを重複させない。公開リポジトリ�
 
 詳細な責務境界、引用元、整合性確認条件は `docs/project-management.md` を参照する。
 
-## Shell File Responsibility Separation Rules
-
-| ファイル | 書くもの | 書かないもの |
-|---------|---------|------------|
-| `shell/profile` | PATH、全シェル共通の環境変数 | zsh/bash 固有の構文（`[[` 等） |
-| `shell/zshenv` | ZDOTDIR 等、全 zsh セッションで必要なもの | 対話的な設定、エイリアス |
-| `shell/zshrc` | zprezto source、エイリアス、関数、補完、ツール初期化 | ログイン時のみ必要なもの |
-| `shell/zprofile` | zsh login で必要な環境変数（Homebrew PATH 等） | 対話設定 |
-| `shell/zlogin` | ログイン後の処理（通常は最小限） | 対話設定 |
-| `shell/zlogout` | ログアウト時の後処理 | — |
-| `shell/zpreztorc` | zprezto のモジュール・テーマ設定 | zprezto 以外の設定 |
-| `shell/bashrc` | bash 対話設定、`source ~/.profile` | zsh 固有構文 |
-| `shell/bash_profile` | `source ~/.bashrc` のみ | それ以外 |
-
 ## Secret Management Rules
 
 - シークレットは絶対にコミットしない
@@ -193,26 +125,14 @@ docsへ同じチェックリストを重複させない。公開リポジトリ�
 ## Frequently Used Commands
 
 コマンド一覧は [docs/commands.md](docs/commands.md)（`make` 表・`dots` 動詞表）、動作定義は
-[docs/specification.md](docs/specification.md) を参照する。変更時に外せない点:
-
-- `dots verbs` / `dots <domain> help` の正本は `bin/unix/_dots-verbs.sh` の動詞テーブル。
-  docs/commands.md の動詞表と `bin/windows/dots.ps1` は `scripts/check-dots-verb-table.sh`（pre-commit）が検証する
-- `dots {npm|pipx} prune` は宣言にないパッケージを削除する（`--dry-run`・`--backup-dir`）。
-  `apply` は追加後にpruneするため、無人経路は `--no-prune` を付ける
-- `dots brew apply` は管理状態との差分だけを適用する（`--full` で全件、`--no-prune` でcleanup省略）
-- `dots {claude|codex} apply/prune` と `dots ai` は、dotfiles管理境界内の宣言済み項目だけを対象にする
-- `doc-lint` は commit 時のMarkdown検査（`scripts/doc-lint.py`）。pre-commit は警告とログだけ、commit-msg がサイズ・frontmatterの
-  ブロックと `Doc-Lint-Override` を担う。開始日（`DOC_LINT_BLOCK_START` または `~/.config/doc-lint/config.toml` の `block_start`）が
-  未設定なら警告のみ。猶予は `.doc-lint.toml` の `[[grace]]`（`exempt_size` は非推奨）。仕様は docs/specification.md
-- `dots check` は zsh 起動時に `~/.cache/dots/check-summary` を表示するだけで、完了を待たない
-  （macOSはLaunchAgentがログイン時と1時間ごとに実行し、状態変化時だけ通知）
+[docs/specification.md](docs/specification.md) を参照する。コマンドを変更する前に、変更時に外せない点
+（`dots verbs` の正本、`prune`・`apply` の挙動、`doc-lint`、`dots check`）を
+[docs/commands.md](docs/commands.md) の「Rules When Changing Commands」で全文読む。
 
 ## About zprezto
 
-`~/.zprezto` 本体はこのリポジトリに含めず、外部 Git リポジトリとして管理する。
-`scripts/setup-prezto.sh` が初回 clone、`scripts/update-prezto.sh` が fast-forward 更新と
-サブモジュール同期を担当する。Powerlevel10k は Prezto のサブモジュールを使用し、
-単独ではインストール・更新しない。設定ファイルは `shell/zpreztorc` のみリンク対象。
+`~/.zprezto` 本体はこのリポジトリに含めず、外部 Git リポジトリとして管理する。clone・更新スクリプト、Powerlevel10k、リンク対象は、
+zprezto を変更する前に [docs/repository-layout.md](docs/repository-layout.md) の「About zprezto」を読む。
 
 ## Notes When Making Changes
 
