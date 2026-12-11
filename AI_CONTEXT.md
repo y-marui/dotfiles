@@ -201,6 +201,9 @@ docsへ同じチェックリストを重複させない。公開リポジトリ�
   `apply` は追加後にpruneするため、無人経路は `--no-prune` を付ける
 - `dots brew apply` は管理状態との差分だけを適用する（`--full` で全件、`--no-prune` でcleanup省略）
 - `dots {claude|codex} apply/prune` と `dots ai` は、dotfiles管理境界内の宣言済み項目だけを対象にする
+- `doc-lint` は commit 時のMarkdown検査（`scripts/doc-lint.py`）。pre-commit は警告とログだけ、commit-msg がサイズ・frontmatterの
+  ブロックと `Doc-Lint-Override` を担う。開始日（`DOC_LINT_BLOCK_START` または `~/.config/doc-lint/config.toml` の `block_start`）が
+  未設定なら警告のみ。猶予は `.doc-lint.toml` の `[[grace]]`（`exempt_size` は非推奨）。仕様は docs/specification.md
 - `dots check` は zsh 起動時に `~/.cache/dots/check-summary` を表示するだけで、完了を待たない
   （macOSはLaunchAgentがログイン時と1時間ごとに実行し、状態変化時だけ通知）
 

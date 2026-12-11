@@ -798,19 +798,30 @@ ghqルートとリポジトリ（Makefile付き）を用意し、グループ判
 
 ## doc-lint
 
-`git/hooks/pre-commit`（グローバルフック）が、`pre-commit run`の成功後に`scripts/doc-lint.py`を実行し、
-commitでステージされたMarkdownのサイズとfrontmatterを検査する。**警告のみ**で、終了コードは常に0（commitを止めない。
-内部エラーも握りつぶす）。`hooks.skip-policy-check=true`のリポジトリではフック自体が先に終了するため検査しない。
-Python 3.11以上（`python3`または`python`）が無い環境では静かにスキップする。Python標準ライブラリのみ。
+`scripts/doc-lint.py`が、commitでステージされたMarkdownのサイズとfrontmatterを検査する。グローバルフックから呼ぶ。
+
+- `git/hooks/pre-commit`（`pre-commit run`の成功後）: 警告の表示と偏差ログの記録だけで、commitは止めない
+- `git/hooks/commit-msg`: `pre-commit run`の成功後に`doc-lint.py --commit-msg <msgファイル>`を呼ぶ。
+  ブロックが有効で、ブロック対象があり、`Doc-Lint-Override`が無いときだけ終了コード10を返し、フックはcommitを止める
+  （pre-commitのステージではcommitメッセージが見えず、`-m`の`Doc-Lint-Override`を判定できないため、止めるのはここ）
+
+ブロックの開始日が未設定のあいだは、従来どおり警告のみで終了コードは常に0。内部エラー（Python例外）も握りつぶして
+commitを止めない（意図したブロックだけが終了コード10になる）。`hooks.skip-policy-check=true`のリポジトリではフック自体が
+先に終了するため検査しない。Python 3.11以上（`python3`または`python`）が無い環境では静かにスキップする。
+Python標準ライブラリのみ。
 
 手動実行用に`doc-lint`コマンド（`bin/unix/doc-lint`・`bin/windows/doc-lint.ps1`）がある。`scripts/doc-lint.py --all`を呼び、
 カレントのリポジトリの作業ツリー（追跡・未追跡、`.gitignore`除く）のMarkdownを検査対象範囲に従って全件、標準出力へ出す。
-ログは書かず、10件の省略もしない。フックと違い内部エラーは握りつぶさず表示する。
+ログは書かず、10件の省略もせず、commitを止めない。末尾にブロックの状態、猶予（`[[grace]]`）の残数、対象のない猶予の
+エントリを出す。フックと違い内部エラーは握りつぶさず表示する。
 
-- 検査対象はステージ済み（index内容）のファイルだけ。編集していないファイルは警告しない
-- 警告は標準エラー出力に先頭10件まで出す（例: `doc-lint (warn only): 3 file(s)`）。pre-commitフレームワーク経由では
+- 検査対象はステージ済み（index内容）のファイルだけ。編集していないファイルは判定しない。HEADとの比較もしない
+  （ブロックはファイルの現在の大きさだけで決める）
+- 警告は標準エラー出力に先頭10件まで出す（例: `doc-lint (warn only): 3 file(s)`、ブロック有効時は
+  `doc-lint: 3 file(s), 1 blocking (...)`）。ブロック対象の行を先頭に並べ、`[BLOCK]`を付ける。pre-commitフレームワーク経由では
   成功時の出力が隠れるため、フックのスクリプトから直接出す。`private/`配下のパスは`private/<redacted>`と表示・記録する
-- 1ファイル2MiB超は内容を解析せず`size-bytes`の警告だけにする（遅くならないため）
+- 1ファイル2MiB超は内容を解析せず`size-bytes`の警告だけにする（遅くならないため。ブロックはしない）
+- マージコミット（`MERGE_HEAD`あり）の途中ではブロックしない（他人の変更を取り込むだけのため）
 
 ### Scope and .doc-lint.toml
 
@@ -820,8 +831,14 @@ Python 3.11以上（`python3`または`python`）が無い環境では静かに�
 ~~~toml
 scope = "default"   # "default"（上記）または "all"（docs/dev-charter/** も含める）
 exempt_all = []          # 検査から完全に除く（サイズ・frontmatterとも）
-exempt_size = []         # サイズ検査（行数・トークン・幅）だけ除く
 exempt_frontmatter = []  # frontmatter検査だけ除く
+exempt_size = []         # 非推奨: 猶予（[[grace]]）へ移す。下の「exempt_sizeの移行」を参照
+
+[[grace]]                # サイズの猶予（複数書ける）
+path = "docs/big.md"     # glob（他の項目と同じ書式）
+max_lines = 450          # 行数の上限。max_tokensと少なくとも一方が必要（どちらも正の整数）
+max_tokens = 9000
+reason = "長い一次資料の転記"   # 必須。空なら、そのエントリは無視して理由を警告する
 ~~~
 
 globはgitignore風で、パスはリポジトリ基準。`**`はディレクトリをまたぎ、`*`と`?`は`/`にマッチしない。
@@ -829,29 +846,69 @@ globはgitignore風で、パスはリポジトリ基準。`**`はディレクト
 
 ### Checks
 
-- サイズ: 本文（frontmatter除く）が200行を超える、または概算トークンが上限を超えると警告する。変更履歴（`CHANGELOG*.md`と`*-changelog.md`）は追記するだけの記録なので、サイズ（行数・トークン・幅）は検査しない（`exempt_size`なしの組み込みの除外）。上限は
+- サイズ: 本文（frontmatter除く）が200行を超える、または概算トークンが上限を超えると警告する。変更履歴（`CHANGELOG*.md`と`*-changelog.md`）は追記するだけの記録なので、サイズ（行数・トークン・幅）は検査しない（組み込みの除外）。上限は
   `AI_CONTEXT*.md`・`CLAUDE.md`・`AGENTS.md`・`SKILL.md`が3,000（常時読込）、それ以外が6,000（参照文書）
 - 表示幅: 警告ではなく参考表示（`(info)`）。定義は[measure-doc-size](#measure-doc-size)と同じ（文ごとの最大幅が200桁超）
 - frontmatter: YAML frontmatterがあり、`description`が空でない1行であること（`|`・`>`・複数行・閉じていない引用符は不可）。
   警告の値は`no-frontmatter`・`no-description`・`empty-description`・`multiline-description`。
+  このうち、`description`が無い`no-frontmatter`・`no-description`・`empty-description`はブロック対象。
+  `multiline-description`は警告のみ。
   除外: `README*`、`CHANGELOG.md`、`CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`、`DEVELOPING.md`、
   `LICENSE*`、`.github/**`（`exempt_frontmatter`で追加できる）。`read_when`は任意で、無くても警告しない
   （`docs/**`とAI向け文書では書くことを推奨する）
+
+### Blocking schedule
+
+ブロックの基準は、サイズ比`r = max(行数 / 200, 概算トークン / 上限)`（上限は上記の3,000または6,000）が、日程表のラインを
+超えるかどうかだけで決める。ラインは開始日からの経過日数`t`で、`blockline(t) = 1 + 2 × exp(-t / 28)`（`t >= 90`で1.0）。
+開始日（`t = 0`）は3.0倍で、`t = 28`で約1.74倍、`t = 56`で約1.27倍、`t = 89`で約1.08倍、`t >= 90`で1.0倍
+（目標どおりの上限）になる。定数（3.0・28・90）は`scripts/doc-lint.py`の先頭の`BLOCK_START_RATIO`・`BLOCK_TAU_DAYS`・
+`BLOCK_PERIOD_DAYS`の1か所にまとめる。
+
+- 開始日はグローバル設定: 環境変数`DOC_LINT_BLOCK_START`（`YYYY-MM-DD`）、なければ
+  `~/.config/doc-lint/config.toml`の`block_start`（TOMLの日付または`"YYYY-MM-DD"`の文字列。パスは環境変数
+  `DOC_LINT_CONFIG`で差し替え可）。**未設定ならブロックしない（警告のみ）**。不正な値も無効（警告に理由を出す）。
+  開始日より前の日付はまだブロックしない。リポジトリごとの`.doc-lint.toml`には置かない（グローバルフックの設定のため）
+- 警告は2段階: ラインの75%以上は「あと少しでブロック」（`near block`）、標準の上限（1.0倍）を超えると「目標超過」
+  （従来の`lines N>200`などの警告）。どちらもcommitは止めない
+- frontmatterの`description`が無いファイルは、開始日以降ブロックする（日程表のラインとは無関係）
+- テスト用に、環境変数`DOC_LINT_NOW`（`YYYY-MM-DD`）で今日の日付を差し替えられる
+
+### Grace
+
+`.doc-lint.toml`の`[[grace]]`は、長くて当然のファイルへの期限付きではない猶予で、`path`・`reason`・上限
+（`max_lines`か`max_tokens`、またはその両方）を持つ。
+
+- 猶予のあるファイルは、日程表ではなく、**そのエントリの上限**で判定する。上限は絶対で、日程表に関係なく超えるとブロックする
+  （ブロックが有効なとき）。上限以内ならブロックしないが、**毎回警告する**（`grace: lines 700/800, tokens ... (reason: ...)`）
+- 上限が標準の上限（200行・3,000/6,000トークン）に収まっているファイルには、エントリの削除を促す警告を出す
+- 手動`doc-lint`は、猶予のあるファイルの一覧と残数（`grace: N file(s) remaining`）、対象のないエントリを出す
+- `reason`が空・欠落、上限が無いか正の整数でないエントリは無視し、`doc-lint`の警告に理由を出す（黙って除外しない）
+
+### Migrating exempt_size
+
+`exempt_size`は黙ってサイズ検査を外せるため非推奨。残っていると、その設定のファイルは毎回
+`exempt_size is deprecated`の警告を出す（上限なし・ブロックしないが、黙っては除外しない）。
+既存の`.doc-lint.toml`を持つリポジトリ（obsidian-vault、dotfilesなど）は、次の手順で移行する。
+
+1. `doc-lint`（手動）または`measure-doc-size`で、`exempt_size`のファイルの現在の大きさを測る
+2. ファイルごとに`[[grace]]`を書く。`path`は元のglob、`max_lines`・`max_tokens`は現在の大きさより少し上、`reason`は
+   長くてよい理由（空は不可）にする
+3. `exempt_size`を削除する
 
 ### Deviation log and Doc-Lint-Override
 
 警告ごとに`~/.local/state/doc-lint/deviations.log`（リポジトリ外。ディレクトリは自動作成）へTSVで追記する。
 列は、ISO8601時刻・リポジトリ名（worktreeでも本体のリポジトリ名）・ファイル（リポジトリ基準の相対パス）・検査名
 （`lines`・`tokens`・`frontmatter`・`size-bytes`）・値・上限（frontmatterは`-`）。ファイルの内容は記録しない。
-テストでは環境変数`DOC_LINT_LOG`でログの場所を差し替える。
+「あと少しでブロック」と猶予の警告は記録しない。テストでは環境変数`DOC_LINT_LOG`でログの場所を差し替える。
 
-commitメッセージに`Doc-Lint-Override: <理由>`の行があると、`git/hooks/commit-msg`が`commit-msg`ステージの
-`pre-commit run`の成功後に同じ検査をやり直し、理由を7列目に付けた行を追記する（pre-commit時の行は残るため、
-同じ警告が理由なし・理由ありの2行になる。集計では7列目の有無で区別する）。理由を付けても警告の表示は変わらない。
+commitメッセージに`Doc-Lint-Override: <理由>`の行があると、`git/hooks/commit-msg`がブロックを回避してcommitを通し、
+理由を7列目に付けた行を追記する（pre-commit時の行は残るため、同じ警告が理由なし・理由ありの2行になる。
+集計では7列目の有無で区別する）。理由が空なら回避にならない。ブロックされたときの出力にも、この回避方法を表示する。
 
-数か月運用した後に、ブロック化するかを別途判断する。回帰テストは
-[scripts/test-doc-lint.sh](../scripts/test-doc-lint.sh)（一時リポジトリ・一時ログのみ。グローバルフック経由で
-警告が出てもcommitが成功することを含む）。
+回帰テストは[scripts/test-doc-lint.sh](../scripts/test-doc-lint.sh)（一時リポジトリ・一時ログのみ。開始日・日程表・
+ブロック・警告・猶予・Overrideと、グローバルフック経由でブロックされるcommitが失敗することを含む）。
 
 ## vault-move-notes
 

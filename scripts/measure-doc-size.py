@@ -171,8 +171,40 @@ def any_match(patterns: list[str], rel: str) -> bool:
     return any(glob_match(p, rel) for p in patterns)
 
 
+def parse_grace(entries: object, errors: list[str]) -> list[dict]:
+    """[[grace]] tables: path (glob), reason (required), max_lines and/or max_tokens (caps)."""
+    if not isinstance(entries, list):
+        return []
+    out = []
+    for i, e in enumerate(entries, 1):
+        label = e.get("path", f"#{i}") if isinstance(e, dict) else f"#{i}"
+        if not isinstance(e, dict) or not isinstance(e.get("path"), str) or not e["path"]:
+            errors.append(f"grace {label}: 'path' is required")
+            continue
+        reason = e.get("reason")
+        if not isinstance(reason, str) or not reason.strip():
+            errors.append(f"grace {label}: 'reason' is required (entry ignored)")
+            continue
+        caps = {}
+        for key in ("max_lines", "max_tokens"):
+            v = e.get(key)
+            if v is not None:
+                if isinstance(v, bool) or not isinstance(v, int) or v <= 0:
+                    caps = None
+                    break
+                caps[key] = v
+        if not caps:
+            errors.append(f"grace {label}: set max_lines and/or max_tokens as positive integers (entry ignored)")
+            continue
+        out.append({"path": e["path"], "reason": reason.strip(), **caps})
+    return out
+
+
 def load_config(root: Path) -> dict:
-    cfg: dict = {"scope": "default", "exempt_all": [], "exempt_size": [], "exempt_frontmatter": []}
+    cfg: dict = {
+        "scope": "default", "exempt_all": [], "exempt_size": [], "exempt_frontmatter": [],
+        "grace": [], "errors": [],
+    }
     f = root / CONFIG_NAME
     if not f.is_file():
         return cfg
@@ -188,6 +220,7 @@ def load_config(root: Path) -> dict:
         val = data.get(key)
         if isinstance(val, list) and all(isinstance(x, str) for x in val):
             cfg[key] = val
+    cfg["grace"] = parse_grace(data.get("grace"), cfg["errors"])
     return cfg
 
 
@@ -217,24 +250,46 @@ def frontmatter_exempt(rel: str, cfg: dict) -> bool:
     )
 
 
+def find_grace(rel: str, cfg: dict) -> dict | None:
+    """First [[grace]] entry matching rel (its caps replace the standard size limits)."""
+    for g in cfg.get("grace", []):
+        if glob_match(g["path"], rel):
+            return g
+    return None
+
+
 def evaluate(rel: str, text: str, cfg: dict) -> dict:
-    """Lint one in-scope file. findings are warnings; info is reference-only."""
+    """Lint one in-scope file. findings are deviations (logged); info is reference-only.
+
+    Size is judged against the file's [[grace]] caps when it has a grace entry, else the
+    standard limits. A file matched only by the deprecated exempt_size is not size-checked
+    (legacy_size_exempt=True so scripts/doc-lint.py can still warn about the migration).
+    """
     kind = kind_for(rel)
     m = metrics(text, kind)
     fm, _ = split_frontmatter(text)
     fm_status = "exempt" if frontmatter_exempt(rel, cfg) else description_status(fm)
     findings: list[tuple[str, str, str]] = []
     info: list[tuple[str, str, str]] = []
-    if not size_exempt_builtin(rel) and not any_match(cfg["exempt_size"], rel):
-        if "lines" in m["over"]:
-            findings.append(("lines", str(m["lines"]), str(MAX_LINES)))
-        if "tokens" in m["over"]:
-            findings.append(("tokens", str(m["tokens"]), str(MAX_TOKENS[kind])))
+    grace = find_grace(rel, cfg)
+    legacy = grace is None and any_match(cfg["exempt_size"], rel)
+    size_checked = not size_exempt_builtin(rel) and not legacy
+    lines_limit = grace.get("max_lines", MAX_LINES) if grace else MAX_LINES
+    tokens_limit = grace.get("max_tokens", MAX_TOKENS[kind]) if grace else MAX_TOKENS[kind]
+    if size_checked:
+        if m["lines"] > lines_limit:
+            findings.append(("lines", str(m["lines"]), str(lines_limit)))
+        if m["tokens"] > tokens_limit:
+            findings.append(("tokens", str(m["tokens"]), str(tokens_limit)))
         if "width" in m["over"]:
             info.append(("width", str(m["width"]), str(MAX_WIDTH)))
     if fm_status not in ("ok", "exempt"):
         findings.append(("frontmatter", fm_status, "-"))
-    return {"path": rel, **m, "frontmatter": fm_status, "findings": findings, "info": info}
+    return {
+        "path": rel, **m, "frontmatter": fm_status, "findings": findings, "info": info,
+        "grace": grace, "legacy_size_exempt": legacy, "size_checked": size_checked,
+        "lines_limit": lines_limit, "tokens_limit": tokens_limit,
+    }
 
 
 def repo_roots() -> list[Path]:
