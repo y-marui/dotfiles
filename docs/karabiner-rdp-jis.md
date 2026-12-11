@@ -1,3 +1,6 @@
+---
+description: "Mac の JIS キーボードから Windows App（RDP）へ接続するとき、記号ズレと IME 切り替えを Karabiner-Elements で直した設定と経緯"
+---
 # Karabiner-Elements: Windows App (RDP) JIS キー設定
 
 Mac (JIS 配列) から Windows App (旧 Microsoft Remote Desktop) 経由で Windows PC に

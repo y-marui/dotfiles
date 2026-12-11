@@ -1,3 +1,6 @@
+---
+description: "装置・ソフトウェアのマニュアルなど操作手順文書を DOCX で Deep 校閲するときの内容レビュー観点"
+---
 # Manual Domain Review
 
 装置マニュアル、ソフトウェアマニュアルなどの操作・手順文書を `Deep` または `Deep-Auto` でレビューする際、[../SKILL.md](../SKILL.md) の一般的な内容レビューに加えて適用する観点。研究計画書・研究報告書などの科学的文書は対象外で、[science.md](science.md) を参照する。

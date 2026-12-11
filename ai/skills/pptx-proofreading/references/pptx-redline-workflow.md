@@ -1,3 +1,6 @@
+---
+description: "PPTX に校閲コメントを入れる pptx-redline コマンドの使い方。match・slide・object_id の指定方法"
+---
 # pptx-redline comment workflow
 
 - `.pptx` の調査とコメント追加は、その場でPythonやOOXML操作スクリプトを書かず、`pipx` で導入された `pptx-redline` コマンド（実体は [y-marui/python-docx-redline](https://github.com/y-marui/python-docx-redline)）で行う。作業開始時に `pptx-redline --help` で `inspect`、`add-comments-batch`、`list-comments`、`validate` が利用できることを確認し、不足している場合は使い捨て実装へ戻らずパッケージの更新が必要と報告する。編集前に `pptx-redline inspect` で対応するテキスト範囲とオブジェクトのIDを取得し、`list-comments` で既存コメントを確認する。複数の指摘はコメント定義JSONへまとめ、`add-comments-batch` で一括適用する。出力は原本と異なる新規ファイルにし、1件でも対象を一意に決められない場合は出力を作らない。

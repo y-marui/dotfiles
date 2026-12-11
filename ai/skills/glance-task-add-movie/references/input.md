@@ -1,3 +1,6 @@
+---
+description: "Glance Task に映画を登録する upsert コマンドへ渡す一時 JSON の形式と、入力を作るときの注意"
+---
 # Movie Input
 
 一時JSONを`upsert --input <path>`へ渡す。文字列をシェルへ直接補間しない。

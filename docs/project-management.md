@@ -1,3 +1,6 @@
+---
+description: "dotfiles で完成後も残す知識と、開発中だけ必要なタスク情報の責務境界。docs と Issue・Project の使い分け"
+---
 # Project Management
 
 dotfilesで完成後も残す知識と、開発中だけ必要なタスク情報の責務境界を定める。

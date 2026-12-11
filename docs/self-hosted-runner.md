@@ -1,3 +1,6 @@
+---
+description: "private リポジトリの macOS ジョブを実行する自分の Mac のセルフホスト runner の設計、構築手順、運用"
+---
 # Self-hosted GitHub Actions Runner (macOS)
 
 private リポジトリの macOS ジョブ（`xcodebuild`・`swift test`）を、自分の Mac で実行するための

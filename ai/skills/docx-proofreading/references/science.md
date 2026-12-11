@@ -1,3 +1,6 @@
+---
+description: "論文・学位論文・研究計画書など科学的文書を DOCX で Deep 校閲するときの構造と内容のレビュー観点"
+---
 # Science Domain Review
 
 研究論文、学位論文、研究計画書、研究報告書などの科学的文書を `Deep` または `Deep-Auto` でレビューする際、[../SKILL.md](../SKILL.md) の一般的な内容レビューに加えて適用する観点。

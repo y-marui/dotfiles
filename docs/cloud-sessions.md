@@ -1,3 +1,6 @@
+---
+description: "Claude Code のクラウドセッションで dotfiles の AI 設定・skill・private data を使う仕組みの制約、構成、セットアップ、検証、運用"
+---
 # Cloud sessions
 
 Claude Code のクラウドセッション（claude.ai/code、モバイル、デスクトップの Cloud、Routines）で、

@@ -1,3 +1,6 @@
+---
+description: "DOCX と PPTX の校閲で、確認済みの規則と作業状態を引き継ぎ文書に記録して別 chat で再開できるようにする共通手順"
+---
 # Proofreading handoff procedure (DOCX / PPTX)
 
 DOCX と PPTX の校閲引き継ぎで共通する手順。`<fmt>` は `docx` または `pptx`、`<target>` は対象文書（DOCX）または対象デッキ（PPTX）を指す。形式固有の項目は各skillの「Format-specific rules」に従う。

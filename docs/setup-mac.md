@@ -1,3 +1,6 @@
+---
+description: "新しい Mac に Homebrew、SSH 鍵、dotfiles、zprezto、ホスト別設定、private 設定を順に入れる開発環境の構築手順"
+---
 # macOS セットアップ手順
 
 新規 Mac に開発環境を構築するための手順。

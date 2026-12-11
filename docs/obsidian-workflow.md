@@ -1,3 +1,6 @@
+---
+description: "Obsidian 保存系 skill の役割分担、フォーマットの所有先、元記法の扱い、ChatGPT 会話の取得手順"
+---
 # Obsidian skill workflow
 
 ## Format ownership

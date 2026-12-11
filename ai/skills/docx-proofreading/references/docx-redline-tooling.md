@@ -1,3 +1,6 @@
+---
+description: "DOCX に変更履歴とコメントを入れる docx-redline コマンドの使い方と、補助スクリプト・一時ファイルの扱い"
+---
 # docx-redline and helper scripts
 
 - `.docx` への実際の変更履歴・コメントの追加は、その場でPythonスクリプトを書かず、`pipx` で導入された `docx-redline` コマンド（実体は [y-marui/python-docx-redline](https://github.com/y-marui/python-docx-redline)）のサブコマンドで行う。`docx-redline inspect` で編集前の段落・既存コメント・変更履歴を確認し、既存変更履歴の承諾には `accept-revisions`、編集には `replace`（一致1件が既定、複数箇所は `--occurrence`/`--all`）、`replace-batch`（複数の置換をJSONでまとめて適用）、`replace-paragraph`、`insert-paragraph`、`add-comment`、`strip-comments`、`strip-format-revisions` を用いて編集し、納品前に `validate` で安全確認する。コメント・変更履歴の著者名は、実行中のコードエージェント名を `--author` で明示して用いる。名前を確認できない場合、汎用の既定名で記録せず、ユーザーに確認する。既存のコメント著者になりすましてはならない。

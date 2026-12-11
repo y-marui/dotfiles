@@ -1,3 +1,6 @@
+---
+description: "Private Data パターンの skill をクラウドに同期するとき、ローカルとクラウドで内容が分かれてよい箇所と末尾節の書き方を示す"
+---
 # Private Data: When Local and Cloud May Diverge
 
 [Private Dataパターン](../../../../skills/README.md#private-data)を使うskillのうち、`scheduled_tasks`

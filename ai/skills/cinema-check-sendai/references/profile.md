@@ -1,3 +1,6 @@
+---
+description: "Filmarks の公開プロフィールから映画の好みプロフィールを作成・更新する手順。上映作品の推薦基準になる"
+---
 # Build or Update the Taste Profile
 
 対象はユーザー指定のFilmarks公開プロフィール。初回の既定は
