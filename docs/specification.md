@@ -890,9 +890,11 @@ frontmatterが面倒だからという理由で外さない（サイズは`[[gra
 （目標どおりの上限）になる。定数（3.0・28・90）は`scripts/doc-lint.py`の先頭の`BLOCK_START_RATIO`・`BLOCK_TAU_DAYS`・
 `BLOCK_PERIOD_DAYS`の1か所にまとめる。
 
-- 開始日はグローバル設定: 環境変数`DOC_LINT_BLOCK_START`（`YYYY-MM-DD`）、なければ
-  `~/.config/doc-lint/config.toml`の`block_start`（TOMLの日付または`"YYYY-MM-DD"`の文字列。パスは環境変数
-  `DOC_LINT_CONFIG`で差し替え可）。**未設定ならブロックしない（警告のみ）**。不正な値も無効（警告に理由を出す）。
+- 開始日はグローバル設定: 環境変数`DOC_LINT_BLOCK_START`（`YYYY-MM-DD`）、なければ設定ファイルの`block_start`
+  （TOMLの日付または`"YYYY-MM-DD"`の文字列）。設定ファイルは、環境変数`DOC_LINT_CONFIG`（指定時はこれだけを使う）、
+  なければこのマシン専用の`~/.config/doc-lint/config.toml`（あれば優先）、なければdotfilesに置いた共有の既定値
+  `git/doc-lint.toml`の順に選ぶ。共有の既定値はdotfilesをpullすれば全マシンに届く。
+  **どこにも無ければブロックしない（警告のみ）**。不正な値も無効（警告に理由を出す）。
   開始日より前の日付はまだブロックしない。リポジトリごとの`.doc-lint.toml`には置かない（グローバルフックの設定のため）
 - 警告は2段階: ラインの75%以上は「あと少しでブロック」（`near block`）、標準の上限（1.0倍）を超えると「目標超過」
   （従来の`lines N>200`などの警告）。どちらもcommitは止めない

@@ -131,7 +131,7 @@ SSH からの使い方・制約は [SSH 接続中の Mac の再起動](reboot-ss
 - `dots brew apply` は管理状態との差分だけを適用する（`--full` で全件、`--no-prune` でcleanup省略）
 - `dots {claude|codex} apply/prune` と `dots ai` は、dotfiles管理境界内の宣言済み項目だけを対象にする
 - `doc-lint` は commit 時のMarkdown検査（`scripts/doc-lint.py`）。pre-commit は警告とログだけ、commit-msg がサイズ・frontmatterの
-  ブロックと `Doc-Lint-Override` を担う。開始日（`DOC_LINT_BLOCK_START` または `~/.config/doc-lint/config.toml` の `block_start`）が
+  ブロックと `Doc-Lint-Override` を担う。開始日（`DOC_LINT_BLOCK_START` または設定ファイル（共有の既定値は `git/doc-lint.toml`）の `block_start`）が
   未設定なら警告のみ。サイズの猶予は `.doc-lint.toml` の `[[grace]]`、検査の除外は理由つきの `[[exclude]]`（自分の文書以外だけ）。
   `exempt_all`・`exempt_size`・`exempt_frontmatter` は廃止で、書くとエラー。警告なしで外す設定は置かない。
   `hooks.skip-policy-check` で外したcommitは逸脱ログに残り、手動 `doc-lint` と `measure-doc-size.py --inventory` にも出る。仕様は docs/specification.md

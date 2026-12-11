@@ -1,0 +1,4 @@
+# doc-lint のグローバル設定（共有の既定値。dotfiles を pull すれば全マシンに届く）。
+# このマシンだけ変えたいときは ~/.config/doc-lint/config.toml を置く（こちらが優先される）。
+# 形式と意味は docs/specification.md の doc-lint を参照する。
+block_start = "2026-12-11"

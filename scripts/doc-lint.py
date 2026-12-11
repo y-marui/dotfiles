@@ -68,8 +68,16 @@ class Schedule:
 
 
 def settings_path() -> Path:
+    """Global settings file. DOC_LINT_CONFIG wins (used alone, for tests); else the machine-local
+    ~/.config/doc-lint/config.toml if present; else the shared default tracked in dotfiles
+    (git/doc-lint.toml), so a `git pull` of dotfiles reaches every machine."""
     env = os.environ.get("DOC_LINT_CONFIG")
-    return Path(env) if env else Path.home() / ".config/doc-lint/config.toml"
+    if env:
+        return Path(env)
+    local = Path.home() / ".config/doc-lint/config.toml"
+    if local.is_file():
+        return local
+    return Path(__file__).resolve().parent.parent / "git/doc-lint.toml"
 
 
 def parse_date(value: object) -> date | None:
