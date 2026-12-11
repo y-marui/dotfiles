@@ -2,10 +2,11 @@
 """Markdown lint for staged files (size and frontmatter), with an opt-in blocking mode.
 
 Called from git/hooks/pre-commit (report and log) and git/hooks/commit-msg (`--commit-msg FILE`:
-block, or log a Doc-Lint-Override). Without a configured block start date nothing ever blocks;
+block, or log a Doc-Lint-Override; `--log-skip`: log a commit that skipped the hooks). Without a configured block start date nothing ever blocks;
 internal errors never block either. The only deliberate block is exit code EXIT_BLOCKED.
 `--all` (used by bin/*/doc-lint) lints every Markdown file in the working tree instead:
-it prints every finding to stdout, writes no log, never blocks, and reports internal errors.
+it prints every finding to stdout, writes no log, never blocks, reports internal errors, and exits 1
+on a .doc-lint.toml error (e.g. a removed key).
 Spec: docs/specification.md#doc-lint
 """
 
@@ -22,6 +23,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 MAX_SHOWN = 10
+SKIP_CHECK = "skip-policy-check"  # log check name of a commit that skipped the hooks
 OVERRIDE_RE = re.compile(r"^Doc-Lint-Override:[ \t]*(\S.*)$", re.MULTILINE)
 
 # --- Block schedule (the only place these constants live; see docs/specification.md#doc-lint) ---
@@ -196,7 +198,7 @@ def oversize_result(lib, name: str) -> dict:
     """A file above MAX_BLOB_BYTES is not analysed: a size-bytes warning, never a block."""
     return {
         "path": name, "findings": [("size-bytes", f">{lib.MAX_BLOB_BYTES}", str(lib.MAX_BLOB_BYTES))],
-        "info": [], "grace": None, "legacy_size_exempt": False, "size_checked": False, "frontmatter": "exempt",
+        "info": [], "grace": None, "size_checked": False, "frontmatter": "exempt",
     }
 
 
@@ -204,14 +206,20 @@ def lint_worktree(top: str) -> tuple[list[dict], dict]:
     lib = load_lib()
     cfg = lib.load_config(Path(top))
     results = []
+    hits: dict[str, int] = {e["path"]: 0 for e in cfg["exclude"]}
     for name in worktree_markdown(top):
-        if not lib.in_scope(name, cfg):
+        if not lib.builtin_in_scope(name, cfg):
+            continue
+        ex = lib.find_exclude(name, cfg)
+        if ex:
+            hits[ex["path"]] += 1
             continue
         path = Path(top) / name
         if path.stat().st_size > lib.MAX_BLOB_BYTES:
             results.append(oversize_result(lib, name))
         else:
             results.append(lib.evaluate(name, path.read_text(encoding="utf-8", errors="replace"), cfg))
+    cfg["exclude_hits"] = hits  # files excluded per [[exclude]] path (counts only: private/ names stay hidden)
     return results, cfg
 
 
@@ -261,8 +269,6 @@ def classify(results: list[dict], sched: Schedule, lib) -> None:
             if r["lines"] <= lib.MAX_LINES and r["tokens"] <= std_tokens:
                 note += "; fits the standard limits, remove the grace entry"
             r["notes"].append(note)
-        elif r.get("legacy_size_exempt"):
-            r["notes"].append("exempt_size is deprecated: move it to a [[grace]] entry with a limit and a reason")
 
 
 def format_parts(r: dict, sched: Schedule) -> list[str]:
@@ -330,16 +336,38 @@ def report_config(cfg: dict, sched: Schedule, stream) -> None:
         print(f"doc-lint: {e}", file=stream)
 
 
-def report_all_footer(results: list[dict], cfg: dict, sched: Schedule) -> None:
+def skip_log_rows(name: str) -> int:
+    """Number of commits recorded in the deviation log as skipped by hooks.skip-policy-check."""
+    try:
+        with log_path().open(encoding="utf-8") as f:
+            return sum(1 for line in f if (c := line.rstrip("\n").split("\t"))[1:2] == [name] and c[3:4] == [SKIP_CHECK])
+    except OSError:
+        return 0
+
+
+def report_all_footer(results: list[dict], cfg: dict, sched: Schedule, top: str) -> None:
+    lib = load_lib()
     graced = [r for r in results if r.get("grace") and r.get("size_checked")]
     print(f"doc-lint: {schedule_line(sched)}")
     if graced:
         print(f"doc-lint: grace: {len(graced)} file(s) remaining (a cap is absolute; remove the entry once the file fits)")
-    lib = load_lib()
     unused = [g["path"] for g in cfg["grace"]
               if not any(lib.glob_match(g["path"], r["path"]) for r in results)]
     for p in unused:
         print(f"doc-lint: grace entry matches no Markdown file in scope: {p}")
+    # [[exclude]] drops files from every check, so it is listed with its reason and count every time.
+    hits = cfg.get("exclude_hits", {})
+    total = sum(hits.values())
+    print(f"doc-lint: exclude: {len(cfg['exclude'])} entry(ies), {total} file(s) excluded from every check")
+    for e in cfg["exclude"]:
+        n = hits.get(e["path"], 0)
+        print(f"doc-lint:   {e['path']} ({n} file(s)): {e['reason']}")
+        if n == 0:
+            print(f"doc-lint: exclude entry matches no Markdown file in scope: {e['path']}")
+    if lib.skip_policy_check(Path(top)):
+        n = skip_log_rows(repo_name(top))
+        print("doc-lint: hooks.skip-policy-check is ON in this repository: commits are NOT checked "
+              f"(skipped commits logged: {n}). Only for repositories managed by others")
 
 
 # --- Entry points ---
@@ -357,13 +385,18 @@ def rows_for_log(results: list[dict], top: str, reason: str) -> list[list[str]]:
 def run(argv: list[str]) -> int:
     top = git("rev-parse", "--show-toplevel").decode().strip()
     sched = load_schedule()
+    if argv[:1] == ["--log-skip"]:
+        # Called by the hooks (commit-msg) when hooks.skip-policy-check is on: leave a trace of the skipped commit.
+        n = len(staged_markdown(top))
+        append_log([[datetime.now().astimezone().isoformat(timespec="seconds"), repo_name(top), "-", SKIP_CHECK, str(n), "-"]])
+        return 0
     if argv[:1] == ["--all"]:
         results, cfg = lint_worktree(top)
         classify(results, sched, load_lib())
         report_config(cfg, sched, sys.stdout)
         report(results, sched, limit=None, stream=sys.stdout, hint=False)
-        report_all_footer(results, cfg, sched)
-        return 0
+        report_all_footer(results, cfg, sched, top)
+        return 1 if cfg["errors"] else 0  # a config error (e.g. a removed key) fails the manual run
     results, cfg = lint(top)
     classify(results, sched, load_lib())
     if argv[:1] == ["--commit-msg"]:

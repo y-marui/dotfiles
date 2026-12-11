@@ -3,11 +3,6 @@ set -euo pipefail
 
 SKIP_MSG="他人管理のリポジトリの場合はスキップできます: git config hooks.skip-policy-check true"
 
-# --- 他人管理リポジトリのスキップ ---
-if [[ "$(git config --local hooks.skip-policy-check 2>/dev/null)" == "true" ]]; then
-  exit 0
-fi
-
 # --- doc-lint（ブロックの判定。docs/specification.md#doc-lint） ---
 # doc-lint.py は、ブロックするときだけ終了コード 10 を返す。内部エラーなど他の失敗では commit を止めない。
 run_doc_lint() {
@@ -24,6 +19,13 @@ run_doc_lint() {
   done
   return 0 # python が無い環境では静かにスキップ
 }
+
+# --- 他人管理リポジトリのスキップ ---
+# 検査は外すが、スキップした事実は逸脱ログに残す（黙って外せる経路にしない）。ログに失敗しても commit は止めない
+if [[ "$(git config --local hooks.skip-policy-check 2>/dev/null)" == "true" ]]; then
+  run_doc_lint --log-skip || true
+  exit 0
+fi
 
 # --- .pre-commit-config.yaml が無いリポジトリはチェック対象外（pre-commit フック側で必須化済み） ---
 if [[ ! -f ".pre-commit-config.yaml" ]]; then

@@ -2,6 +2,17 @@
 # 上限は現在の大きさより少し上。超えるとブロックされ、上限以内でも毎回警告される。
 # 分割や短縮で標準の上限（200行・6,000トークン）に収まったら、エントリを消す。
 # frontmatter検査は猶予と関係なく残る。
+#
+# [[exclude]]は、自分の文書ではない・frontmatterを付けると読み込む側が壊れるファイルだけを、
+# 理由つきですべての検査から外す。手動doc-lintが毎回、一覧・理由・件数を出す。
+
+[[exclude]]
+path = "ai/copilot/instructions.md"
+reason = "GitHub Copilotがそのまま読み込む設定ファイル（frontmatterを付けない）"
+
+[[exclude]]
+path = "ai/claude/rules/**"
+reason = "Claude Codeがfrontmatter（pathsなど）を設定として解釈するルールファイル"
 
 [[grace]]
 path = "docs/specification.md"

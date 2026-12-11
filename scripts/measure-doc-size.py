@@ -3,7 +3,8 @@
 
 Output only: this never fails on an exceeded guideline (exit code is 0).
 Also the shared library for scripts/doc-lint.py (scope, config, evaluation).
---inventory scans every ghq repository using each repo's .doc-lint.toml.
+--inventory scans every ghq repository using each repo's .doc-lint.toml
+(and lists config errors and repositories with hooks.skip-policy-check on).
 """
 
 from __future__ import annotations
@@ -33,6 +34,8 @@ FRONTMATTER_EXEMPT_NAMES = {
     "SECURITY.md",
     "CODE_OF_CONDUCT.md",
     "DEVELOPING.md",
+    "AGENTS.md",  # config files that tools load as-is: no frontmatter (same treatment as README*)
+    "CLAUDE.md",
 }
 CONFIG_NAME = ".doc-lint.toml"
 VALID_SCOPES = ("default", "all")
@@ -167,13 +170,12 @@ def glob_match(pattern: str, rel: str) -> bool:
     return bool(glob_regex(pattern).match(target))
 
 
-def any_match(patterns: list[str], rel: str) -> bool:
-    return any(glob_match(p, rel) for p in patterns)
-
-
 def parse_grace(entries: object, errors: list[str]) -> list[dict]:
     """[[grace]] tables: path (glob), reason (required), max_lines and/or max_tokens (caps)."""
+    if entries is None:
+        return []
     if not isinstance(entries, list):
+        errors.append("grace: must be an array of tables ([[grace]])")
         return []
     out = []
     for i, e in enumerate(entries, 1):
@@ -200,11 +202,46 @@ def parse_grace(entries: object, errors: list[str]) -> list[dict]:
     return out
 
 
+def parse_exclude(entries: object, errors: list[str]) -> list[dict]:
+    """[[exclude]] tables: path (glob) and reason, both required. Excludes a file from every check."""
+    if entries is None:
+        return []
+    if not isinstance(entries, list):
+        errors.append("exclude: must be an array of tables ([[exclude]])")
+        return []
+    out = []
+    for i, e in enumerate(entries, 1):
+        label = e.get("path", f"#{i}") if isinstance(e, dict) else f"#{i}"
+        if not isinstance(e, dict) or not isinstance(e.get("path"), str) or not e["path"]:
+            errors.append(f"exclude {label}: 'path' is required (entry ignored)")
+            continue
+        reason = e.get("reason")
+        if not isinstance(reason, str) or not reason.strip():
+            errors.append(f"exclude {label}: 'reason' is required (entry ignored)")
+            continue
+        out.append({"path": e["path"], "reason": reason.strip()})
+    return out
+
+
+# Keys that used to switch checks off without a trace. They are errors now and are NOT honored.
+REMOVED_KEYS = {
+    "exempt_size": "removed: move each file to a [[grace]] entry (path, max_lines and/or max_tokens, reason)",
+    "exempt_frontmatter": (
+        "removed: add frontmatter (description) to the file; a file that cannot carry it "
+        "(config a tool loads as-is, generated, verbatim copy) goes to [[exclude]] with a reason. "
+        "README*, LICENSE*, AGENTS.md and CLAUDE.md are exempt by name already"
+    ),
+    "exempt_all": (
+        "removed: use [[exclude]] (path, reason) for files that are not yours "
+        "(vendor, subtree, generated, verbatim copy)"
+    ),
+}
+KNOWN_KEYS = {"scope", "grace", "exclude"}
+
+
 def load_config(root: Path) -> dict:
-    cfg: dict = {
-        "scope": "default", "exempt_all": [], "exempt_size": [], "exempt_frontmatter": [],
-        "grace": [], "errors": [],
-    }
+    """Read .doc-lint.toml. Problems land in cfg["errors"]; a broken entry never widens the exemptions."""
+    cfg: dict = {"scope": "default", "exclude": [], "grace": [], "errors": []}
     f = root / CONFIG_NAME
     if not f.is_file():
         return cfg
@@ -212,25 +249,45 @@ def load_config(root: Path) -> dict:
         import tomllib
 
         data = tomllib.loads(f.read_text(encoding="utf-8"))
-    except Exception:  # noqa: BLE001 - a broken config must never break a commit
+    except Exception as e:  # noqa: BLE001 - a broken config must never break a commit
+        cfg["errors"].append(f"cannot read the file ({type(e).__name__}); it is ignored and the standard limits apply")
         return cfg
-    if data.get("scope") in VALID_SCOPES:
-        cfg["scope"] = data["scope"]
-    for key in ("exempt_all", "exempt_size", "exempt_frontmatter"):
-        val = data.get(key)
-        if isinstance(val, list) and all(isinstance(x, str) for x in val):
-            cfg[key] = val
+    for key, hint in REMOVED_KEYS.items():
+        if key in data:
+            cfg["errors"].append(f"'{key}' is {hint} (the setting is ignored)")
+    for key in data:
+        if key not in KNOWN_KEYS and key not in REMOVED_KEYS:
+            cfg["errors"].append(f"unknown key '{key}' (ignored)")
+    if "scope" in data:
+        if data["scope"] in VALID_SCOPES:
+            cfg["scope"] = data["scope"]
+        else:
+            cfg["errors"].append(f"scope: must be one of {', '.join(VALID_SCOPES)} (got {data['scope']!r}); using 'default'")
+    cfg["exclude"] = parse_exclude(data.get("exclude"), cfg["errors"])
     cfg["grace"] = parse_grace(data.get("grace"), cfg["errors"])
     return cfg
 
 
-def in_scope(rel: str, cfg: dict) -> bool:
-    if not rel.lower().endswith(".md") or any_match(cfg["exempt_all"], rel):
+def builtin_in_scope(rel: str, cfg: dict) -> bool:
+    """Scope before [[exclude]]. scope can only widen the default ("all" adds docs/dev-charter/**)."""
+    if not rel.lower().endswith(".md"):
         return False
     parts = rel.split("/")
     if cfg["scope"] == "all":
         return not ({".git", ".obsidian"} & set(parts[:-1]))
     return not rel.startswith("docs/dev-charter/") and not ({".git", ".obsidian"} & set(parts[:-1]))
+
+
+def find_exclude(rel: str, cfg: dict) -> dict | None:
+    """First [[exclude]] entry matching rel."""
+    for e in cfg["exclude"]:
+        if glob_match(e["path"], rel):
+            return e
+    return None
+
+
+def in_scope(rel: str, cfg: dict) -> bool:
+    return builtin_in_scope(rel, cfg) and find_exclude(rel, cfg) is None
 
 
 def size_exempt_builtin(rel: str) -> bool:
@@ -239,14 +296,14 @@ def size_exempt_builtin(rel: str) -> bool:
     return name.startswith("changelog") or name.endswith("-changelog.md")
 
 
-def frontmatter_exempt(rel: str, cfg: dict) -> bool:
+def frontmatter_exempt(rel: str) -> bool:
+    """Built-in, by file name only. There is no per-repository switch (use [[exclude]] with a reason)."""
     name = rel.rsplit("/", 1)[-1]
     return (
         name.startswith("README")
         or name.startswith("LICENSE")
         or name in FRONTMATTER_EXEMPT_NAMES
         or rel.startswith(".github/")
-        or any_match(cfg["exempt_frontmatter"], rel)
     )
 
 
@@ -262,18 +319,16 @@ def evaluate(rel: str, text: str, cfg: dict) -> dict:
     """Lint one in-scope file. findings are deviations (logged); info is reference-only.
 
     Size is judged against the file's [[grace]] caps when it has a grace entry, else the
-    standard limits. A file matched only by the deprecated exempt_size is not size-checked
-    (legacy_size_exempt=True so scripts/doc-lint.py can still warn about the migration).
+    standard limits.
     """
     kind = kind_for(rel)
     m = metrics(text, kind)
     fm, _ = split_frontmatter(text)
-    fm_status = "exempt" if frontmatter_exempt(rel, cfg) else description_status(fm)
+    fm_status = "exempt" if frontmatter_exempt(rel) else description_status(fm)
     findings: list[tuple[str, str, str]] = []
     info: list[tuple[str, str, str]] = []
     grace = find_grace(rel, cfg)
-    legacy = grace is None and any_match(cfg["exempt_size"], rel)
-    size_checked = not size_exempt_builtin(rel) and not legacy
+    size_checked = not size_exempt_builtin(rel)
     lines_limit = grace.get("max_lines", MAX_LINES) if grace else MAX_LINES
     tokens_limit = grace.get("max_tokens", MAX_TOKENS[kind]) if grace else MAX_TOKENS[kind]
     if size_checked:
@@ -287,7 +342,7 @@ def evaluate(rel: str, text: str, cfg: dict) -> dict:
         findings.append(("frontmatter", fm_status, "-"))
     return {
         "path": rel, **m, "frontmatter": fm_status, "findings": findings, "info": info,
-        "grace": grace, "legacy_size_exempt": legacy, "size_checked": size_checked,
+        "grace": grace, "size_checked": size_checked,
         "lines_limit": lines_limit, "tokens_limit": tokens_limit,
     }
 
@@ -327,13 +382,28 @@ def tracked_markdown(root: Path) -> list[str]:
     return [p for p in out.split("\0") if p]
 
 
+def skip_policy_check(root: Path) -> bool:
+    """True when the repository turned the global hooks off (git config hooks.skip-policy-check)."""
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(root), "config", "--local", "--get", "hooks.skip-policy-check"],
+            capture_output=True, text=True,
+        ).stdout.strip()
+    except OSError:
+        return False
+    return out.lower() == "true"
+
+
 def inventory(roots: list[Path], include_private: bool) -> dict:
     """Scan repos. obsidian-vault private/** is only counted, never listed."""
     repos, files = [], []
     for root in roots:
         cfg = load_config(root)
         is_vault = root.name == VAULT_NAME
-        summary = {"repo": root.name, "files": 0, "size_over": 0, "frontmatter_issues": 0, "width_info": 0}
+        summary = {
+            "repo": root.name, "files": 0, "size_over": 0, "frontmatter_issues": 0, "width_info": 0,
+            "config_errors": len(cfg["errors"]), "skip_policy_check": skip_policy_check(root),
+        }
         priv = {"files": 0, "size_over": 0, "frontmatter_issues": 0}
         for rel in tracked_markdown(root):
             private = is_vault and rel.startswith("private/")
@@ -371,14 +441,18 @@ def inventory(roots: list[Path], include_private: bool) -> dict:
 
 
 def print_inventory(inv: dict) -> None:
-    print(f"{'REPO':<28} {'FILES':>5} {'SIZE>':>5} {'FM!':>4} {'WIDTH(i)':>8}")
+    print(f"{'REPO':<28} {'FILES':>5} {'SIZE>':>5} {'FM!':>4} {'WIDTH(i)':>8} {'CFG!':>5} {'SKIP':>5}")
     for r in inv["repos"]:
         print(f"{r['repo']:<28} {r['files']:>5} {r['size_over']:>5} "
-              f"{r['frontmatter_issues']:>4} {r['width_info']:>8}")
+              f"{r['frontmatter_issues']:>4} {r['width_info']:>8} {r['config_errors']:>5} "
+              f"{'on' if r['skip_policy_check'] else '-':>5}")
         if "private" in r:
             p = r["private"]
             print(f"{'  private/** (counts only)':<28} {p['files']:>5} {p['size_over']:>5} "
                   f"{p['frontmatter_issues']:>4}")
+    skipped = [r["repo"] for r in inv["repos"] if r["skip_policy_check"]]
+    print(f"\nhooks.skip-policy-check enabled (the hooks, doc-lint included, do not run): "
+          f"{', '.join(skipped) if skipped else 'none'}")
     flagged = [f for f in inv["files"]
                if f["over"] or f["frontmatter"] not in ("ok", "exempt")]
     print(f"\nFlagged files ({len(flagged)}; * = exceeded, width is reference only):")

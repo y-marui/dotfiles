@@ -67,7 +67,8 @@ scripts/test-my-hosts.sh
 scripts/test-measure-doc-size.sh
 ```
 
-`scripts/doc-lint.py`と`git/hooks/`のdoc-lint連携（commit時のMarkdown警告とブロック）を変更した場合は、
+`scripts/doc-lint.py`と`git/hooks/`のdoc-lint連携（commit時のMarkdown警告・ブロック・スキップの記録）と、
+`.doc-lint.toml`の読み込み（`scripts/measure-doc-size.py`の`load_config`）を変更した場合は、
 一時リポジトリ・一時ログで回帰テストを実行する（実リポジトリや`~/.local/state`には触れない）:
 
 ```bash

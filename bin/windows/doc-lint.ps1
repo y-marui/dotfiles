@@ -5,6 +5,7 @@
 #
 # 使い方:
 #   doc-lint            カレントのリポジトリの全 Markdown を検査する
+#                       除外（[[exclude]]）の一覧も表示し、.doc-lint.toml にエラーがあると終了コード 1
 #
 # オプション:
 #   -h, --help          ヘルプを表示
@@ -13,7 +14,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 if ($args.Count -gt 0 -and $args[0] -in @('-h', '--help')) {
-    Get-Content -LiteralPath $PSCommandPath | Select-Object -Skip 1 -First 11 | ForEach-Object { $_ -replace '^# ?', '' }
+    Get-Content -LiteralPath $PSCommandPath | Select-Object -Skip 1 -First 12 | ForEach-Object { $_ -replace '^# ?', '' }
     exit 0
 }
 

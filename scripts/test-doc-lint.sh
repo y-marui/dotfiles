@@ -33,6 +33,8 @@ printf -- '---\ndescription: ok\n---\nbody\n' > good.md
 printf 'plain\n' > docs/nofm.md
 printf -- '---\ndescription: |\n  multi\n---\nx\n' > docs/multi.md
 printf 'x\n' > README.md
+printf 'x\n' > AGENTS.md
+printf 'x\n' > sub/CLAUDE.md
 printf 'x\n' > sub/out-of-scope.md
 python3 -c "print('line\n' * 250, end='')" > docs/dev-charter/vendored.md
 python3 -c "print('line\n' * 250, end='')" > private/secret-title.md
@@ -44,7 +46,7 @@ check "header" 1 "$(grep -c 'doc-lint (warn only): 5 file' <<<"$err")"
 check "default scope reaches sub/" 1 "$(grep -c 'sub/out-of-scope.md' <<<"$err")"
 check "lines warning" 1 "$(grep -c 'big.md: lines 250>200' <<<"$err")"
 check "frontmatter warnings" 5 "$(grep -cE 'frontmatter (no-frontmatter|multiline-description)' <<<"$err")"
-check "good/README/vendored not reported" 0 "$(grep -cE 'good.md|README|vendored' <<<"$err")"
+check "good/README/AGENTS.md/CLAUDE.md/vendored not reported" 0 "$(grep -cE 'good.md|README|AGENTS|CLAUDE|vendored' <<<"$err")"
 check "log rows" 7 "$(wc -l < "$DOC_LINT_LOG" | tr -d ' ')"
 check "log has 6 TSV columns" 6 "$(head -1 "$DOC_LINT_LOG" | awk -F'\t' '{print NF}')"
 check "log repo name" myrepo "$(head -1 "$DOC_LINT_LOG" | cut -f2)"
@@ -55,23 +57,87 @@ printf 'unstaged\n' > docs/unstaged.md
 err="$(python3 "$TOOL" 2>&1 >/dev/null)"
 check "unstaged ignored" 0 "$(grep -c unstaged <<<"$err")"
 
-# .doc-lint.toml: scope=all + exempt。private/ のパスは表示・記録しない
+# .doc-lint.toml: scope=all + [[exclude]]。private/ のパスは表示・記録しない
 cat > .doc-lint.toml <<'TOML'
 scope = "all"
-exempt_all = ["docs/dev-charter/**", "docs/multi.md"]
-exempt_size = ["big.md"]
-exempt_frontmatter = ["docs/nofm.md"]
+[[exclude]]
+path = "docs/dev-charter/**"
+reason = "subtreeで取り込んだ他人の文書"
+[[exclude]]
+path = "docs/multi.md"
+reason = "原文照合のため原文のまま置く"
+[[exclude]]
+path = "nothing/**"
+reason = "何にも一致しない"
 TOML
 git add -A
 : >| "$DOC_LINT_LOG"
 err="$(python3 "$TOOL" 2>&1 >/dev/null)"
-check "exempt_size honored (legacy)" 0 "$(grep -c 'big.md: lines' <<<"$err")"
-check "exempt_size is not silent" 1 "$(grep -c 'big.md: .*exempt_size is deprecated' <<<"$err")"
+check "big.md is not exempt" 1 "$(grep -c 'big.md: lines' <<<"$err")"
+check "docs/nofm.md is not exempt" 1 "$(grep -c 'docs/nofm.md' <<<"$err")"
 check "scope all reaches sub/" 1 "$(grep -c 'sub/out-of-scope.md' <<<"$err")"
-check "exempt_frontmatter honored" 0 "$(grep -c 'docs/nofm.md' <<<"$err")"
-check "exempt_all honored" 0 "$(grep -cE 'multi|vendored' <<<"$err")"
+check "exclude honored" 0 "$(grep -cE 'multi|vendored' <<<"$err")"
 check "private path redacted" 0 "$(grep -c secret-title <<<"$err$(cat "$DOC_LINT_LOG")")"
 check "private redaction shown" 1 "$(grep -c 'private/<redacted>' <<<"$err")"
+# 手動 doc-lint: 除外の一覧・理由・件数、何にも一致しない除外
+set +e
+out="$(python3 "$TOOL" --all 2>&1)"; rc=$?
+set -e
+check "--all valid config exits 0" 0 "$rc"
+check "--all exclude count" 1 "$(grep -c 'doc-lint: exclude: 3 entry(ies), 2 file(s) excluded from every check' <<<"$out")"
+check "--all lists exclude with reason and count" 1 "$(grep -c 'doc-lint:   docs/multi.md (1 file(s)): 原文照合のため原文のまま置く' <<<"$out")"
+check "--all reports unused exclude" 1 "$(grep -c 'exclude entry matches no Markdown file in scope: nothing/\*\*' <<<"$out")"
+check "--all does not list excluded file names" 0 "$(grep -cE '^  (docs/multi|docs/dev-charter)' <<<"$out")"
+
+# [[exclude]] は理由が必須: 空なら無効（検査され、エラーを報告し、手動 doc-lint は 1 で終了）
+cp .doc-lint.toml "$WORK/valid.toml"
+cat >> .doc-lint.toml <<'TOML'
+[[exclude]]
+path = "docs/nofm.md"
+reason = "  "
+[[exclude]]
+reason = "no path"
+TOML
+git add -A
+err="$(python3 "$TOOL" 2>&1 >/dev/null)"
+check "exclude without a reason is reported" 1 "$(grep -c "exclude docs/nofm.md: 'reason' is required" <<<"$err")"
+check "exclude without a path is reported" 1 "$(grep -c "exclude #5: 'path' is required" <<<"$err")"
+check "exclude without a reason does not exclude" 1 "$(grep -c 'docs/nofm.md: frontmatter' <<<"$err")"
+set +e
+python3 "$TOOL" --all >/dev/null 2>&1; rc=$?
+set -e
+check "--all exits 1 on a config error" 1 "$rc"
+cp "$WORK/valid.toml" .doc-lint.toml
+
+# 廃止したキー（exempt_*）はエラーで、効かない（無音の除外にならない）
+cat > .doc-lint.toml <<'TOML'
+exempt_all = ["docs/multi.md"]
+exempt_size = ["big.md"]
+exempt_frontmatter = ["docs/nofm.md"]
+TOML
+git add -A
+err="$(python3 "$TOOL" 2>&1 >/dev/null)"
+check "removed exempt_size is an error" 1 "$(grep -c "'exempt_size' is removed: move each file to a \[\[grace\]\]" <<<"$err")"
+check "removed exempt_frontmatter is an error" 1 "$(grep -c "'exempt_frontmatter' is removed:.*\[\[exclude\]\]" <<<"$err")"
+check "removed exempt_all is an error" 1 "$(grep -c "'exempt_all' is removed: use \[\[exclude\]\]" <<<"$err")"
+check "removed exempt_size is not honored" 1 "$(grep -c 'big.md: lines' <<<"$err")"
+check "removed exempt_frontmatter is not honored" 1 "$(grep -c 'docs/nofm.md: frontmatter' <<<"$err")"
+check "removed exempt_all is not honored" 1 "$(grep -c 'docs/multi.md: frontmatter' <<<"$err")"
+set +e
+python3 "$TOOL" --all >/dev/null 2>&1; rc=$?
+set -e
+check "--all exits 1 with removed keys" 1 "$rc"
+# 不正な scope と未知のキーも報告する（scope は広げるだけで、検査対象を狭めない）
+printf 'scope = "narrow"\nexempt = ["big.md"]\n' > .doc-lint.toml
+err="$(python3 "$TOOL" 2>&1 >/dev/null)"
+check "invalid scope reported" 1 "$(grep -c "scope: must be one of default, all (got 'narrow')" <<<"$err")"
+check "unknown key reported" 1 "$(grep -c "unknown key 'exempt'" <<<"$err")"
+check "default scope still checks everything it covers" 1 "$(grep -c 'big.md: lines' <<<"$err")"
+printf 'this is = not toml\n' > .doc-lint.toml
+err="$(python3 "$TOOL" 2>&1 >/dev/null)"
+check "unparsable config is reported" 1 "$(grep -c 'cannot read the file' <<<"$err")"
+cp "$WORK/valid.toml" .doc-lint.toml
+git add -A
 
 # 変更履歴（CHANGELOG*.md と *-changelog.md）は長さを制限しない
 { printf -- '---\ndescription: "log"\n---\n'; for i in $(seq 250); do echo "- entry $i"; done; } > app-changelog.md
@@ -255,8 +321,11 @@ check "grace: warns within the cap" 1 "$(grep -c 'a.md: grace: lines 700/800, to
 check "grace: entry without a reason is ignored and reported" 1 "$(grep -c "grace c.md: 'reason' is required" <<<"$err")"
 check "grace: the ignored entry leaves c.md under the schedule" 0 "$(grep -c 'c.md: .*grace:' <<<"$err")"
 check "grace: no bypass-free log row for a within a cap" 0 "$(grep -c 'a.md' <<<"$(python3 "$TOOL" 2>&1 >/dev/null | grep -E 'lines 700>')")"
-# 手動 doc-lint(--all): 一覧と残数、未使用の猶予
-out="$(python3 "$TOOL" --all 2>&1)"
+# 手動 doc-lint(--all): 一覧と残数、未使用の猶予（設定エラー（理由なしのエントリ）があるので終了コードは 1）
+set +e
+out="$(python3 "$TOOL" --all 2>&1)"; rc=$?
+set -e
+check "--all exits 1 on the grace config error" 1 "$rc"
 check "--all lists grace files" 2 "$(grep -cE '^  (a|b)\.md: .*grace: lines' <<<"$out")"
 check "--all grace remaining count" 1 "$(grep -c 'doc-lint: grace: 2 file(s) remaining' <<<"$out")"
 check "--all reports unused grace entry" 1 "$(grep -c 'matches no Markdown file in scope: unused-\*.md' <<<"$out")"
@@ -272,14 +341,14 @@ check "grace: fits the standard limits, remove the entry" 1 "$(grep -c 'a.md: .*
 rm .doc-lint.toml
 git add -A
 
-# 旧 exempt_size は猶予に移行する: 無音の除外ではなく、毎回警告する（上限なし・ブロックしない）
+# 廃止した exempt_size は効かない: 大きなファイルはブロックされ、エラーも毎回出る（無音の回避にならない）
 printf 'exempt_size = ["a.md", "b.md", "c.md", "d.md"]\n' > .doc-lint.toml
 mkbody a.md 700
 git add -A
 commit_msg "$WORK/nomsg"
-check "legacy exempt_size: size not blocked" 0 "$(grep -c 'a.md' <<<"$err")"
+check "removed exempt_size: a.md still blocked" 1 "$(grep -c 'a.md: .*\[BLOCK\]' <<<"$err")"
 pre_commit
-check "legacy exempt_size: warned every time" 1 "$(grep -c 'a.md: exempt_size is deprecated' <<<"$err")"
+check "removed exempt_size: error shown every time" 1 "$(grep -c "'exempt_size' is removed" <<<"$err")"
 rm .doc-lint.toml
 unset DOC_LINT_BLOCK_START DOC_LINT_NOW
 cd "$REPO"
@@ -326,11 +395,29 @@ set -e
 check "hook: override commits" 0 "$rc"
 check "hook: override reason is logged" 1 "$(cut -f7 "$DOC_LINT_LOG" | grep -c '長い手順書')"
 unset DOC_LINT_BLOCK_START DOC_LINT_NOW
+# skip-policy-check: 検査はしないが、スキップした commit を逸脱ログに残す
 git config hooks.skip-policy-check true
-check "skip-policy-check skips" 0 "$(
-  git config hooks.skip-policy-check true
-  printf 'more\n' >> big.md; git add -A
-  git commit -q -m 'docs: again' 2>&1 | grep -c 'doc-lint' || true)"
+: >| "$DOC_LINT_LOG"
+printf 'more\n' >> big.md; git add -A
+set +e
+out="$(git commit -q -m 'docs: again' 2>&1)"; rc=$?
+set -e
+check "skip-policy-check: commit succeeds" 0 "$rc"
+check "skip-policy-check: no doc-lint output" 0 "$(grep -c 'doc-lint' <<<"$out")"
+check "skip-policy-check: one log row" 1 "$(wc -l < "$DOC_LINT_LOG" | tr -d ' ')"
+check "skip-policy-check: row has repo, check name and staged .md count" $'hookrepo\t-\tskip-policy-check\t1\t-' "$(cut -f2- "$DOC_LINT_LOG")"
+check "skip-policy-check: row has 6 columns" 6 "$(awk -F'\t' '{print NF}' "$DOC_LINT_LOG")"
+out="$(python3 "$TOOL" --all 2>&1)"
+check "--all shows skip-policy-check is on" 1 "$(grep -c 'hooks.skip-policy-check is ON in this repository.*skipped commits logged: 1' <<<"$out")"
+git config hooks.skip-policy-check false
+check "--all is quiet about skip when off" 0 "$(python3 "$TOOL" --all 2>&1 | grep -c 'skip-policy-check')"
+git config hooks.skip-policy-check true
+# 月次集計（--inventory）にも、スキップが有効なリポジトリを出す
+inv="$(python3 "$ROOT/scripts/measure-doc-size.py" --inventory --root "$HREPO" 2>&1)"
+check "inventory lists skip-policy-check repos" 1 "$(grep -c 'skip-policy-check enabled.*: hookrepo' <<<"$inv")"
+git config hooks.skip-policy-check false
+inv="$(python3 "$ROOT/scripts/measure-doc-size.py" --inventory --root "$HREPO" 2>&1)"
+check "inventory: none when off" 1 "$(grep -c 'skip-policy-check enabled.*: none' <<<"$inv")"
 
 if ((FAILURES > 0)); then
   echo "$FAILURES failure(s)"
