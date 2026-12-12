@@ -723,6 +723,10 @@ ref一覧もそれぞれ1回のGit呼び出しで取得し、リポジトリ単�
 worktree（`git worktree add`で別ブランチを別ディレクトリにcheckoutしたもの）があれば、
 本体の行の直後に追加行として表示する（存在しなければ何も増えない）。
 
+- **ghqが列挙するlinked worktree**: `ghq list -p`は`.git`がファイルのworktreeも
+  リポジトリとして列挙する。`git rev-parse --git-dir`が`--git-common-dir`と異なる
+  （linked worktree）ものは独立行にせず、親リポジトリの`↳`行としてだけ1回表示する
+  （親のworktree listにある本体は`-ef`で除外するため、worktree側から親が子として出ることもない）
 - **追加行のREPO列**: `↳ <worktreeディレクトリのbasename>`。グループ（表の見出し）は
   本体と同じ（`ghq list -p`上のパスのディレクトリ階層で決まる。worktree自体は
   ghqルート外にあることが多い）
