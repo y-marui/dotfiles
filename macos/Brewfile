@@ -164,7 +164,6 @@ cask "autodesk-fusion"
 cask "ltspice"
 cask "teamviewer"
 cask "windows-app"
-cask "wolfram-engine"
 
 # ── Mac App Store ────────────────────────────────────────────────────────────
 mas "Bitwarden", id: 1352778147
