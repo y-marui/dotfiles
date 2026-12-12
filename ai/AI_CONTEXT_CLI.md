@@ -85,6 +85,15 @@ PR・Issue の作成前に `.github/` のテンプレートを確認し、あれ
 
 Conventional Commits 形式（`feat:` 新機能、`fix:` バグ修正、`chore:` ビルド・設定、`docs:` ドキュメント、`refactor:` リファクタリング）。
 
+## macOS App Uninstall
+
+Mac のアプリをアンインストールするときは、次の順で扱う。
+
+- brew で入れたものは `brew uninstall`（cask は `--cask`）を使う。
+- brew 以外は、アプリ本体と `~/Library` 内のバンドル ID 一致ファイルを `trash` でゴミ箱へ移す。
+  `rm` は使わない。持ち主が不明なファイルは残して報告する。
+- root 所有などで `rm` や `sudo` でしか消せない場合は、手を出さず、ユーザーに AppCleaner での削除を依頼する。
+
 ## zsh Caveats
 
 この環境の zsh は `noclobber` が有効で、`cat > file` は既存ファイルの上書きに失敗する。
