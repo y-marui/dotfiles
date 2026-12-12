@@ -81,6 +81,17 @@ OUT="$("$BIN/ghq-status" -p -f 'withwt$' 2>&1)"
 check "lists the main repo path" contains "$OUT" "$(repo withwt)"
 check "lists the worktree path" contains "$OUT" "$WORK/wt-feature-x"
 
+section "linked worktree that ghq also lists as a repo: shown once, as a child of its parent only"
+make_repo listedwt
+git -C "$(repo listedwt)" worktree add -q -b feature-y "$GHQ_ROOT/github.com/t/listedwt-feature-y" >/dev/null
+OUT="$("$BIN/ghq-status" -a -f 'listedwt' 2>&1)"
+check "worktree appears once as a child row" [ "$(_plain "$OUT" | grep -c '↳ listedwt-feature-y')" = 1 ]
+check "worktree has no independent (non-↳) row" [ "$(_plain "$OUT" | grep -c '│ listedwt-feature-y')" = 0 ]
+check "parent is not shown as a child of the worktree" lacks "$OUT" "↳ listedwt "
+check "worktree row shows its own branch" contains "$OUT" "feature-y"
+OUT="$("$BIN/ghq-status" -p -f 'listedwt' 2>&1)"
+check "paths-only lists the worktree path once" [ "$(printf '%s\n' "$OUT" | grep -c 'listedwt-feature-y')" = 1 ]
+
 section "-f scopes worktree detection to the matching repo only"
 OUT="$("$BIN/ghq-status" -a -f 'plain$' 2>&1)"
 check "unrelated repo's worktree never leaks into an unfiltered repo's output" lacks "$OUT" "wt-feature-x"

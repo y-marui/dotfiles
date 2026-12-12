@@ -121,6 +121,14 @@ _collect_repo() {
 
   rel="${repo#"$root/"}"
 
+  # ghq は .git がファイルの linked worktree もリポジトリとして列挙する。linked worktree は
+  # 親リポジトリの「↳」行として1回だけ出すので、独立した行としては出力しない
+  # （git-dir が共通 git-dir と異なれば linked worktree。submodule は両者が一致するので対象外）。
+  local git_dir common_dir
+  git_dir="$(git -C "$repo" rev-parse --path-format=absolute --git-dir 2>/dev/null || true)"
+  common_dir="$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+  [[ -n "$git_dir" && -n "$common_dir" && ! "$git_dir" -ef "$common_dir" ]] && return 0
+
   # status、branch、upstream差分、stashのサマリ（追加worktree行でも使う共通関数）。
   _status_summary "$repo"
   branch="$_SS_BRANCH"
