@@ -162,6 +162,7 @@ cask "zotero"
 # ── macOS アプリ（エンジニアリング） ────────────────────────────────────────────
 cask "autodesk-fusion"
 cask "ltspice"
+cask "teamviewer"
 cask "windows-app"
 cask "wolfram-engine"
 
@@ -229,4 +230,5 @@ cask "realvnc-connect-viewer"
 cask "vectorcraft"
 mas "Just Press Record", id: 1033342465
 mas "LINE", id: 539883307
+mas "Infuse", id: 1136220934
 # Craft apps
