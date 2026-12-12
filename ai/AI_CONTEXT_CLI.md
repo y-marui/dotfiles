@@ -47,6 +47,11 @@ commit と push は別の操作として扱い、commit の依頼だけでは pu
 - 開発作業の開始時は、`obsidian-project-home --repo <repository-root>` が使えれば解決し、終了コード `0` の場合だけ読む。
   それ以外は推測・新規作成をせず進める。
   正本はリポジトリの docs と Issue
+- git worktree は ghq のルート（`ghq root`、通常は `~/src`）の配下に作らない。
+  ghq が worktree を別リポジトリとして数え、`ghq status` に二重に出るため。
+  置き場所は `~/worktrees/<repo>/<branch のスラッグ>`（ghq の外）にする。
+  使い捨ての worktree はセッションのスクラッチパッドでもよい。
+  詳細は `workspace-and-mcp.md` の `#worktree-location`
 - コード変更を伴うタスクの前に `git fetch` する。
   `git pull`/`merge` は clean で変更を壊さないと確認してから行う
 - 作業ブランチは、PR レビューが必要な規模・影響の場合だけ作る。
@@ -96,7 +101,7 @@ Conventional Commits 形式（`feat:` 新機能、`fix:` バグ修正、`chore:`
 | Project Home、fetch、PR 要否・draft PR、ドキュメントと TODO の記録先・公開リポジトリに載せない運用情報、コーディングスタイル（ShellCheck・SwiftLint・ruff / black・`$HOME`・依存更新）、`run-quiet` | `dev-workflow.md` |
 | PR のコンフリクト解消、マージ後のブランチ整理、Issue の作成（assignee・言語）、自動レビュー対応、クローズ済み Issue、アカウント対応表 | `github-operations.md` |
 | GitHub MCP の書き込みがフォーム表示だけで実行されない、複数 PR の連続マージ、Issue の延期（`on hold`） | `github-pr-operations.md` |
-| 大規模な開発の開始、別リポジトリの大規模な作業、MCP・ツール連携の登録 | `workspace-and-mcp.md` |
+| 大規模な開発の開始、別リポジトリの大規模な作業、git worktree の作成、MCP・ツール連携の登録 | `workspace-and-mcp.md` |
 | zsh の `noclobber`（上書きリダイレクト） | `cli-environments.md` の `#zsh-overwrite-and-noclobber` |
 | zsh の `cd`・`rm`・`cp`・`log` の挙動 | `cli-environments.md` の `#zsh-interactive-prompts-and-auto-ls` |
 | zsh で複数値を反復する（暗黙分割に頼らず配列かリテラル） | `cli-environments.md` の `#zsh-word-splitting` |
