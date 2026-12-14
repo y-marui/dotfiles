@@ -213,6 +213,7 @@ vscode "ziyasal.vscode-open-in-github"
 
 # ── 未分類 ────────────────────────────────────────────────────────────────────
 brew "go"
+brew "openjdk"
 brew "rustup"
 brew "tcl-tk@8"
 cask "artcraft"
@@ -227,7 +228,7 @@ cask "photocraft"
 cask "raindropio"
 cask "realvnc-connect-viewer"
 cask "vectorcraft"
+mas "Infuse", id: 1136220934
 mas "Just Press Record", id: 1033342465
 mas "LINE", id: 539883307
-mas "Infuse", id: 1136220934
 # Craft apps
