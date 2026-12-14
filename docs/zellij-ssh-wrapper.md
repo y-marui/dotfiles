@@ -57,6 +57,15 @@ Zellij内で `ssh` を実行するとZellijが二重になるため、iTerm2の�
 - WindowsのPowerShellプロファイルは`$env:SHELL`を`pwsh.exe`にし、専用設定
   `terminal/zellij/windows/config.kdl`でも`default_shell "pwsh.exe"`を明示する
 - Zellijは macOS/Raspberry Pi/ネイティブWindows のすべてで`0.45.1`に固定する
+- 固定する理由: Zellijは0.44.x〜0.45系で描画・内部構成が大きく変わり、同じ設定でもiTerm2で点滅する版があった
+  （#31）。互換性を確認した版だけを使い、確認なしの追従で表示崩れや旧セッションとの非互換を持ち込まない。
+  Homebrew等の最新追従は使わず、チェックサム検証付きの公式バイナリを固定版で入れる
+- 固定の仕組み: `scripts/setup-zellij.sh`（macOS/Raspberry Pi）の`ZELLIJ_VERSION`と
+  `scripts/setup-zellij.ps1`（Windows）の`$zellijVersion`に同じ版を書く。版を上げるときは両方と、
+  `docs/commands.md`・`docs/setup-windows.md`・この文書の`0.45.1`を同時に更新する
+- 更新PRの仕組みはない。Dependabotは公式バイナリの版を追跡できないため、上流の新リリースは
+  手動で確認する（Zellijを更新する作業のとき、または表示崩れを疑うとき）。版を上げるPRでは下の手順を実施し、
+  結果をPR本文に書く
 - macOSのiTerm2では、0.44.xでアイドル中の全画面再描画がCSI 2026（同期出力）で囲まれず点滅した
   （#31、0.45.1で解消）。固定版を更新するときは次を確認する:
   - iTerm2の通常シェルは常にZellij内になる（`zellij attach -c ... && exit`のため、デタッチでシェルが
