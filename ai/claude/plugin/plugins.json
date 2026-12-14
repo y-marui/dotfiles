@@ -3,10 +3,17 @@
     {
       "name": "claude-plugins-official",
       "repo": "anthropics/claude-plugins-official"
+    },
+    {
+      "name": "openai-codex",
+      "repo": "openai/codex-plugin-cc"
     }
   ],
   "plugins": [
-    "pyright-lsp@claude-plugins-official",
-    "swift-lsp@claude-plugins-official"
+    "security-guidance@claude-plugins-official",
+    "claude-md-management@claude-plugins-official",
+    "claude-code-setup@claude-plugins-official",
+    "context7@claude-plugins-official",
+    "codex@openai-codex"
   ]
 }

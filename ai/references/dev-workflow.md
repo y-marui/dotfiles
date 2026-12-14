@@ -55,7 +55,8 @@ draft の間は CI が走らない（`ready_for_review` で 1 回走る）。
   承認が及ぶのはその PR だけで、他の PR や後続の変更には引き継がない
 - PR の作成後にバグや仕様変更が判明したら、PR を draft に戻して修正し、揃ってから ready にする
 - レビュー指摘への対応は、複数のコミットをまとめてから push する（指摘ごとに push しない）
-- 自動レビュー（`@codex review`、`@copilot review`）は draft の PR でも動くため、依頼のためだけに ready にしない
+- 自動レビュー（`@copilot review`）は draft の PR でも動くため、依頼のためだけに ready にしない。
+  Codex は PR を介さずローカルの `/codex:review` で受けるので、ready 化は無関係
 
 詳細は dev-charter の `topics/CI_POLICY-full.md`（Draft PRs・Runner Billing）を参照する。
 

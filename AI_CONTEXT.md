@@ -48,11 +48,23 @@ AI はタスク開始時に以下の順で参照する:
 - **使用ツール**：Claude Code、Codex、GitHub Copilot
 - **標準担当の正本**：`docs/dev-charter/AI_COLLABORATION_RULES.md` の「AI Tool Responsibilities」と「Rules for Multi-AI Usage」
 - **プロジェクト固有の上書き**：
-  - Codex へのPRレビュー依頼は、対象PRに `@codex review` とコメントする
-    （GitHub App `chatgpt-codex-connector` がこのリポジトリに導入済み）。結果は
-    インクリメンタルに表示されず、完了時に一括で反映される
-  - tokenを消費するため、AIがこのコメントを投稿する場合は依頼前に必ずユーザーへ確認する
-    （`codex review` / `codex exec` 経由でのレビュー依頼も同様に、実行前にユーザーへ確認する）
+  - PR 経由で main に merge する変更は、merge 前に Codex のレビューを受ける。
+    課金で Codex が止まっている場合と、main への直接 push は対象外とする
+  - 依頼は Claude Code から公式プラグイン `codex@openai-codex`（OpenAI 公式。
+    `dots claude apply` で導入）で行う。ブランチを checkout して `/codex:review --base main`、
+    設計・仕様に踏み込む変更は `/codex:adversarial-review` を使う。ローカルの git 差分を読み取り専用で
+    レビューするため、push 前に実行でき、PR 番号は不要
+  - PR コメント `@codex review` と GitHub App `chatgpt-codex-connector` による依頼は廃止した
+    （GitHub 経由の連携でエラーが多いため）。コメントを投稿しない。App 側のレビューは、
+    合意後に App を外すまでは自動で走ることがある
+  - 利用量を消費するが、PR merge 前のレビューは常に受ける規則なので、依頼ごとのユーザー確認は不要
+    （それ以外の目的の `/codex:rescue`・`codex exec` は従来どおり、実行前にユーザーへ確認する）
+  - 結果は PR 本文に 1〜2 行で残す（指摘の有無と対応）。`setup --enable-review-gate`
+    （Stop フックで自動レビューを繰り返す機能）は利用量を食うため有効にしない
+  - Codex から Claude Code を呼ぶ側は、公式の `claude mcp serve` を `ai/codex/mcp/servers.json` の
+    `claude-code` として登録済み（`dots codex apply`）
+  - 大学関連のリポジトリ（`2017-hayashi-lab`・`2022-fukami-lab` 等）のコードを送る前に、
+    `AI_CONTEXT.md` の Institutional AI Use に従って入力可否を確認する
 
 ## Purpose of This Repository
 
