@@ -37,8 +37,18 @@ def load_json(path):
     except FileNotFoundError:
         return {}
 
+def user_scope_plugins(installed):
+    """user scope に入っている plugin 名だけを返す（local・project scope は管理対象外）"""
+    names = set()
+    for name, entries in installed.get("plugins", {}).items():
+        if not isinstance(entries, list):
+            entries = [entries]
+        if any(isinstance(e, dict) and e.get("scope", "user") == "user" for e in entries):
+            names.add(name)
+    return names
+
 actual_mkt = set(load_json(marketplaces_path).keys())
-actual_plugins = set(load_json(installed_path).get("plugins", {}).keys())
+actual_plugins = user_scope_plugins(load_json(installed_path))
 
 missing_mkt = [m for m in declared.get("marketplaces", []) if m["name"] not in actual_mkt]
 missing_plugins = [p for p in declared.get("plugins", []) if p not in actual_plugins]

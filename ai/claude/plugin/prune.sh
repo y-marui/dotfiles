@@ -28,7 +28,14 @@ def load(path):
 
 declared_plugins = set(declared.get("plugins", []))
 declared_marketplaces = {entry["name"] for entry in declared.get("marketplaces", [])}
-actual_plugins = set(load(installed_path).get("plugins", {}))
+actual_plugins = {
+    name
+    for name, entries in load(installed_path).get("plugins", {}).items()
+    if any(
+        isinstance(e, dict) and e.get("scope", "user") == "user"
+        for e in (entries if isinstance(entries, list) else [entries])
+    )
+}
 actual_marketplaces = set(load(marketplaces_path))
 remove_plugins = sorted(actual_plugins - declared_plugins)
 remove_marketplaces = sorted(actual_marketplaces - declared_marketplaces)

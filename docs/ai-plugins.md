@@ -13,15 +13,16 @@ local scope は各 repo の `.claude/settings.local.json`（gitignore 対象）�
 | 置き場所 | plugin | 対象 |
 |---------|--------|------|
 | user（有効） | `security-guidance`、`claude-md-management`、`context7`、`codex`（OpenAI 公式） | 全 repo |
-| user（無効） | `claude-code-setup` | 新規 repo を作るときだけ有効にする（下記） |
+| 導入しない | `claude-code-setup` | 新規 repo を作るときだけ local scope に入れる（下記） |
 | local | `pyright-lsp` | `python-*` と `20*-lab` |
 | local | `swift-lsp` | `swift-*` |
 | local | `frontend-design` | `web-*`（`web-preprint-publish-tracker`・`web-sendaicmc`・`web-sendaicmc-members`・`web-ymarui`） |
 | local | `typescript-lsp` | `web-sendaicmc-members` |
 
-- `claude-code-setup` は読み取り専用の提案 plugin。通常は無効にしておき、新規 repo の作成直後に
-  `claude plugin enable -s local claude-code-setup@claude-plugins-official` で有効にして提案を受け、
-  終わったら `claude plugin disable -s local claude-code-setup@claude-plugins-official` で戻す。
+- `claude-code-setup` は読み取り専用の提案 plugin。user scope に置くと全 repo で有効になり、
+  `plugins.json` に宣言すると `dots claude apply` が有効状態で入れ直すため、常設しない。
+  新規 repo の作成直後だけ、その repo で `claude plugin install -s local claude-code-setup@claude-plugins-official`
+  を実行して提案を受け、終わったら `claude plugin uninstall -s local claude-code-setup@claude-plugins-official` で外す。
 - `claude-md-management` の `/revise-claude-md` は `CLAUDE.md` を直接書き換える。この環境の
   `CLAUDE.md` は `@./AI_CONTEXT.md` を import するだけなので使わず、読み取り中心の
   `claude-md-improver` による点検だけに使う。
@@ -30,8 +31,8 @@ local scope は各 repo の `.claude/settings.local.json`（gitignore 対象）�
   入れると新規 repo に引き継げる。ただし clone しただけでは導入されず、各 clone で
   `claude plugin install -s project <plugin>` が要る。公式には種別ごとのプロファイルや一括適用・
   差分検出の機能はない。まだ project scope へは移していない（未実施）。
-- `dots claude diff` は local scope の plugin も「plugins.json 未記載」と表示する。`dots claude prune` は
-  user scope だけを消すため、local scope の plugin には影響しないが、`apply` は `--no-prune` で実行する方が安全。
+- `dots claude diff`・`apply`・`prune` は user scope の plugin だけを対象にし、local・project scope の
+  plugin は宣言との差分にも削除にも含めない。
 
 ## Codex Integration
 

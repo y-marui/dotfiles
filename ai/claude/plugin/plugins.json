@@ -12,7 +12,6 @@
   "plugins": [
     "security-guidance@claude-plugins-official",
     "claude-md-management@claude-plugins-official",
-    "claude-code-setup@claude-plugins-official",
     "context7@claude-plugins-official",
     "codex@openai-codex"
   ]

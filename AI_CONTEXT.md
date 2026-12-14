@@ -52,7 +52,7 @@ AI はタスク開始時に以下の順で参照する:
     課金で Codex が止まっている場合と、main への直接 push は対象外とする
   - 依頼は Claude Code から公式プラグイン `codex@openai-codex`（OpenAI 公式。
     `dots claude apply` で導入）で行う。ブランチを checkout して `/codex:review --base main`、
-    設計・仕様に踏み込む変更は `/codex:adversarial-review` を使う。ローカルの git 差分を読み取り専用で
+    設計・仕様に踏み込む変更は `/codex:adversarial-review --base main` を使う。ローカルの git 差分を読み取り専用で
     レビューするため、push 前に実行でき、PR 番号は不要
   - PR コメント `@codex review` と GitHub App `chatgpt-codex-connector` による依頼は廃止した
     （GitHub 経由の連携でエラーが多いため）。コメントを投稿しない。App 側のレビューは、
