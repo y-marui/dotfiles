@@ -1,3 +1,7 @@
+---
+description: "GitHub リポジトリ設定の確認ガイド（lite 版）。main への直接 push を許可する個人開発〜小規模プロジェクト向けに、直接 push と PR の使い分け、Ruleset、PR マージ設定、Actions の権限と許可アクション、Issue・PR の自動アサイン、Dependabot・Secret Scanning を gh コマンドつきで定める。Sponsors や CODEOWNERS など OSS 運用の項目は含まない。リポジトリ設定を整えるときに読む"
+---
+
 # GitHub Repository Settings (lite)
 
 個人開発〜小規模で、`main` への直接pushを許可するプロジェクト向けの GitHub リポジトリ設定ガイド。Sponsors・CODEOWNERSなど、外部コントリビューターの受け入れやOSS運用を前提とした項目は full 版の [GITHUB_SETTINGS.md（full）](https://github.com/y-marui/dev-charter/blob/full/topics/GITHUB_SETTINGS.md)を参照する。
@@ -30,7 +34,7 @@ gh api -X PATCH repos/{owner}/{repo} -F has_wiki=true
 gh api -X PATCH repos/{owner}/{repo} -F has_projects=true
 ```
 
-> Issues・Discussions は本ドキュメントで統一値を定めない（プロジェクトごとに要否が異なるため）。Sponsorships は full 版の [Sponsors (FUNDING.yml)](https://github.com/y-marui/dev-charter/blob/full/topics/GITHUB_SETTINGS.md#sponsors-fundingyml) で統一値を定めている（テンプレートリポジトリのみ OFF、それ以外は public/private を問わず ON）。
+> Issues・Discussions は本ドキュメントで統一値を定めない（プロジェクトごとに要否が異なるため）。Sponsorships は full 版の [Sponsors (FUNDING.yml)](https://github.com/y-marui/dev-charter/blob/full/topics/GITHUB_SPONSORS.md) で統一値を定めている（テンプレートリポジトリのみ OFF、それ以外は public/private を問わず ON）。
 
 ## Direct Push vs. Pull Request
 
@@ -64,7 +68,7 @@ lite の運用では、変更の大部分は `main` への直接pushで完結さ
 ### Content Checklist
 
 設定値・ルール一覧は
-[CI_POLICY.md（lite）の Branch Protection (Ruleset)](https://github.com/y-marui/dev-charter/blob/lite/topics/CI_POLICY.md#branch-protection-ruleset)
+[CI_BRANCH_PROTECTION.md（lite）](https://github.com/y-marui/dev-charter/blob/lite/topics/CI_BRANCH_PROTECTION.md)
 を参照。
 
 確認ポイント：
@@ -143,190 +147,15 @@ gh api -X PUT repos/{owner}/{repo}/actions/permissions/workflow \
 
 ## Actions: Allowed Actions and Reusable Workflows
 
-**確認場所:** GitHub リポジトリ → Settings → Actions → General → Actions permissions
-
-**設定値:** `Allow y-marui, and select non-y-marui, actions and reusable workflows`
-（API では `allowed_actions: "selected"`）にする。デフォルトの `Allow all actions and
-reusable workflows` のままにせず、そのリポジトリの `.github/workflows/*.yml` が実際に
-使う非 `actions/*` の Action・reusable workflow だけを明示許可する。
-
-`actions/*`（GitHub 公式所有）は `github_owned_allowed: true` で自動的に許可されるため
-個別指定は不要。`y-marui/*` の Action・reusable workflow（同一オーナーの別リポジトリ）は
-`github_owned_allowed`ではカバーされないため、`patterns_allowed` へ明示的に列挙する。
-
-```bash
-gh api --method PUT repos/{owner}/{repo}/actions/permissions \
-  -F enabled=true -f allowed_actions=selected
-
-gh api --method PUT repos/{owner}/{repo}/actions/permissions/selected-actions \
-  --input - <<'EOF'
-{
-  "github_owned_allowed": true,
-  "verified_allowed": false,
-  "patterns_allowed": [
-    "pre-commit/action@v3*",
-    "y-marui/dev-charter/.github/workflows/check-charter.yml@main"
-  ]
-}
-EOF
-```
-
-`patterns_allowed` の内容はリポジトリごとに異なる。全ワークフローファイルの `uses:` 行から
-`actions/*` 以外（実際に使っているものだけ）を集めて列挙する。
-
-許可リストは、ワークフローの `uses:` に書かれた参照（`@` 以降）を文字列として照合する。
-`@v10.0.1` のような完全一致で登録すると、Dependabot 等がバージョンを上げた時点で
-ワークフローが `startup_failure` になるため、タグ参照のアクションは**メジャーバージョンの
-ワイルドカード**（`@v10*`）で登録する。`@` 以降のない `owner/repo` は書式として無効。
-`y-marui/dev-charter/...` の reusable workflow は `@main` のままにする。
-
-SHA 固定で参照するアクション（例: セキュリティ上の理由で固定したもの）は、`@v4*` では
-タグ参照ではないため一致しない。固定を維持するなら、そのアクションに限り `owner/repo@*`
-で登録する（SHA 更新のたびに許可リストを直さずに済む）。
-
-> **重要な運用上の注意:** ワークフローに新しい非 `actions/*` Action を追加したら、**push
-> する前に** `patterns_allowed` へそのAction（`owner/repo@ref` の形）を追加すること。許可
-> リストの更新より先に push すると、そのワークフロー実行全体が `startup_failure`（ジョブの
-> エラーではなく「ワークフローファイルの問題」とだけ報告され、原因が分かりにくい）になる。
-> 既存の失敗した実行は再実行（rerun）できないため、許可リストを直してから空コミット等で
-> 改めて push し直すか、`workflow_dispatch` を持つワークフローなら `gh workflow run <名前> --ref main`
-> で起動し直す。
+Actions の許可範囲と許可リストの書き方。本文は [GITHUB_ALLOWED_ACTIONS.md](GITHUB_ALLOWED_ACTIONS.md) に分離した。
 
 ## Issue / PR Auto-assign
 
-リポジトリオーナーが Issue を作成したとき、および他者・bot が PR を作成したときに、自動で自分に
-アサインする。GitHub Dashboard の "Assigned to me" に即座に表示されるようになる。
-オーナー自身が作る PR は対象外（作成者として Dashboard や `author:@me` で追えるため）。
-Dependabot の PR も対象にするため、`pull_request` ではなく `pull_request_target` を使う
-（`pull_request` だと Dependabot 起動の `GITHUB_TOKEN` は読み取り専用になりアサインできない）。
-
-**ファイルパス:** `.github/workflows/auto-assign-self.yml`
-
-```yaml
-name: Assign maintainer when an issue or a PR is created
-
-# Assignee: repository variable AUTO_ASSIGN_USER if set, otherwise the repository
-# owner. A fork therefore assigns its own owner by default, while an org-owned
-# upstream (where repository_owner is the org, not a person) sets
-# AUTO_ASSIGN_USER in Settings > Secrets and variables > Actions > Variables.
-# When AUTO_ASSIGN_USER is set, that user is also requested as a PR reviewer.
-
-on:
-  issues:
-    types: [opened, reopened]
-  # pull_request_target (not pull_request) so Dependabot PRs get a write token.
-  # This workflow never checks out PR code, so it is safe to run this way.
-  pull_request_target:
-    types: [opened, reopened, ready_for_review]
-
-jobs:
-  assign:
-    # Issues: only the assignee or bots. PRs: every PR except those the assignee
-    # opened themselves (the author already tracks those as their own PRs).
-    if: >-
-      (github.event_name == 'issues'
-      && (github.actor == (vars.AUTO_ASSIGN_USER || github.repository_owner)
-      || endsWith(github.actor, '[bot]')))
-      || (github.event_name == 'pull_request_target'
-      && github.event.pull_request.user.login
-      != (vars.AUTO_ASSIGN_USER || github.repository_owner))
-    runs-on: ubuntu-latest
-    permissions:
-      issues: write
-      pull-requests: write
-    steps:
-      - uses: actions/github-script@v9
-        env:
-          ASSIGNEE: ${{ vars.AUTO_ASSIGN_USER || github.repository_owner }}
-          # CODEOWNERS only requests reviews on paid plans for private repos, so
-          # when AUTO_ASSIGN_USER is set (org upstream) request the review here.
-          REQUEST_REVIEW: ${{ vars.AUTO_ASSIGN_USER != '' }}
-        with:
-          script: |
-            const assignee = process.env.ASSIGNEE
-            await github.rest.issues.addAssignees({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              assignees: [assignee],
-            })
-            // GitHub rejects a review request to the PR's own author.
-            const pr = context.payload.pull_request
-            if (process.env.REQUEST_REVIEW === 'true' && pr && pr.user.login !== assignee) {
-              await github.rest.pulls.requestReviewers({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                pull_number: pr.number,
-                reviewers: [assignee],
-              })
-            }
-```
-
-アサイン先は、リポジトリ変数 `AUTO_ASSIGN_USER` があればその値、なければ
-`github.repository_owner`。ユーザー名のハードコードは不要。
-
-- 個人リポジトリ・fork: 変数は不要。オーナー自身がアサインされる。レビュー依頼は CODEOWNERS が担当する
-- 組織所有の upstream: `repository_owner` が組織名になりユーザーとして成立しないため、
-  Settings → Secrets and variables → Actions → Variables に `AUTO_ASSIGN_USER`
-  （例: maintainer のユーザー名）を設定する。変数が設定されている場合は、PR のレビュアーとしても依頼する
-  （Free プランの private リポジトリでは CODEOWNERS による自動レビュー依頼が効かず、
-  Dashboard の "Needs your review" に載らないため。PR の作成者本人はレビュアーにできないのでスキップする）
-- Issue は assignee 本人または bot が作成した場合のみ対象（他者の Issue では `if` が false）。
-  PR は、assignee 本人が作成したものを除いてアサインする（Dependabot などの bot と他者の PR が対象）。
-  オーナー自身の PR は作成者として追えるため、アサインしない
-- この workflow は PR のコードをチェックアウトしないため、`pull_request_target` でも安全。
-  チェックアウトするステップを足す場合は、この前提が崩れるため再検討すること
+Issue・PR の自動アサインのワークフローと設定。本文は [GITHUB_AUTO_ASSIGN.md](GITHUB_AUTO_ASSIGN.md) に分離した。
 
 ## Security & Analysis
 
-**確認場所:** GitHub リポジトリ → Settings → Security & analysis
-
-### Dependabot Alerts
-
-**設定値: ON**
-
-脆弱性のある依存パッケージを検出して通知する。パブリック・プライベートリポジトリ問わず無料。
-
-```bash
-gh api -X PUT repos/{owner}/{repo}/vulnerability-alerts
-```
-
-### Dependabot Security Updates
-
-**設定値: ON**
-
-Dependabot が脆弱性を検出したとき、修正 PR を自動作成する。
-
-```bash
-gh api -X PUT repos/{owner}/{repo}/automated-security-fixes
-```
-
-### Secret Scanning & Push Protection
-
-**設定値: ON**
-
-コミット・コードにシークレット（API キー等）が含まれていないか検出する。Push protection は push 時点でブロックする。
-
-```bash
-gh api -X PATCH repos/{owner}/{repo} \
-  -f 'security_and_analysis[secret_scanning][status]=enabled' \
-  -f 'security_and_analysis[secret_scanning_push_protection][status]=enabled'
-```
-
-> **注意:** プライベートリポジトリでの secret scanning は GitHub Advanced Security が必要（有料）。パブリックリポジトリは無料で使用できる。
-> 有効化できないプライベートリポジトリ（API が "not available" を返す場合）は既知の制約として許容し、pre-commit の gitleaks と CI のセキュリティスキャンで補う。
-
-### Private Vulnerability Reporting
-
-**設定値: 公開リポジトリは ON（private は対象外）**
-
-外部の発見者が、脆弱性を公開 Issue に書かず、非公開でメンテナーに報告できるようにする。リポジトリの `SECURITY.md`（[GITHUB_CONTRIBUTING.md](https://github.com/y-marui/dev-charter/blob/full/topics/GITHUB_CONTRIBUTING.md) の「SECURITY.md」）の文面が、報告フォームの上に表示される。
-
-PVR は公開リポジトリ専用の機能で、private リポジトリでは使えない。private では `SECURITY.md` を置くだけにする。テンプレートから生成したリポジトリには、この設定はコピーされない。公開リポジトリを生成するたびに有効化する。
-
-```bash
-gh api -X PUT repos/{owner}/{repo}/private-vulnerability-reporting
-```
+Dependabot alerts・security updates・Secret scanning・Private vulnerability reporting の設定。本文は [GITHUB_SECURITY_ANALYSIS.md](GITHUB_SECURITY_ANALYSIS.md) に分離した。
 
 ## Exemptions from the Baseline
 

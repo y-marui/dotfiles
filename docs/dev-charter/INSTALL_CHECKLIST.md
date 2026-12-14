@@ -1,3 +1,7 @@
+---
+description: "git subtree add で dev-charter の lite ブランチを採用先に導入した直後に、AI へ貼り付けて実行する導入手順（lite 版）。Step 1 の一括セットアップと Step 2 のファイルごとの確認からなる。日本語（正本）と英語（参照）を併記する。lite 版を新規に導入するときに読む"
+---
+
 # dev-charter Install Checklist (lite)
 
 > **このファイルは正本（日本語）と参照版（英語）を併記しています。**

@@ -1,3 +1,7 @@
+---
+description: "GitHub Actions の CI 設計の規約（lite 版）。ワークフロー・job の命名、全 job を集約する gate job、経路フィルタ、同時実行の取り消し、draft PR の扱い、成果物の保持、Dependabot、lite 専用の Ruleset（Bypass Actor の必要性と既存採用先の移行を含む）と必須ステータスチェックを定める。CI を新設・変更するときに読む"
+---
+
 # CI Policy (lite)
 
 full と共通の内容（job 設計・concurrency・cost optimization 等）を含む。branch
@@ -117,38 +121,7 @@ concurrency:
 
 ### Draft PRs
 
-lite は「Require a pull request before merging」を OFF にする運用（[Branch Protection](#branch-protection-ruleset)参照）
-だが、PRを経由する場合は full と同じくdraft PRの扱いに従う：`ready_for_review` を
-`on.pull_request.types` に加えた上で、`security` に draft スキップの `if:` を付ける。
-**`gate` はスキップせず、draft では実行して失敗させる**（skipped の必須チェックは合格と同じに
-扱われ、draft への push と ready 化が重なると draft 時の skipped が残ってマージ可能に見える
-ため。詳細は full 側の
-[Draft PRs](https://github.com/y-marui/dev-charter/blob/full/topics/CI_POLICY.md#draft-prs)、
-[Issue #209](https://github.com/y-marui/dev-charter/issues/209)）。`gate` の先頭に次の step を置く：
-
-```yaml
-      - name: Fail on draft PRs
-        if: github.event_name == 'pull_request' && github.event.pull_request.draft
-        run: |
-          echo "::error::draft PR: tests were not run. Mark the PR ready for review."
-          exit 1
-```
-
-デフォルトの `pull_request` トリガーは `opened`/`synchronize`/`reopened` のみで
-`ready_for_review` を含まないため、これを忘れると draft 解除時に再実行されず、古い
-（未評価の）ステータスのまま残ってしまう。
-
-`.github/workflows/dev-charter-check.yml` も同様に、`check` は draft でスキップし、`gate`
-は draft で失敗させる（[Version Check (CI)](../README.md#version-check-ci) 参照）。`check-charter.yml` が作成する
-`update-charter` PR も Draft で始まるため、この `ready_for_review` は更新 PR にも必須である。
-
-PR を開いた後に修正が続く場合は、draft に戻して修正をまとめ、ローカルで検証してから ready に
-する（draft の間は CI が走らない）。AI エージェントが作る PR は最初から draft で開く。
-draft の PR でも自動レビュー（`@codex review`、`@copilot review`）は動く。
-
-**依存ロックファイル（`uv.lock` 等）は skip 対象に含めない。** ロックファイルの更新は
-依存パッケージのバージョン変更そのものであり、実際に lint/test/build を回して初めて
-壊れていないか確認できる。
+draft PR での job のスキップと gate の扱い。本文は [CI_DRAFT_PRS.md](CI_DRAFT_PRS.md) に分離した。
 
 ### Artifact Retention
 
@@ -159,153 +132,11 @@ draft の PR でも自動レビュー（`@codex review`、`@copilot review`）�
 
 ## Dependabot
 
-依存マニフェスト・Dockerfile・GitHub Actions の workflow のいずれかを持つリポジトリは、
-`.github/dependabot.yml` を**必須**とする。ドキュメントのみのリポジトリ、および依存を一切持たない
-リポジトリは対象外。
-
-**version updates と security updates は別機能。** セキュリティ更新（Settings → Security &
-analysis の Dependabot security updates）は脆弱性アラートが出たときだけ PR を作る。定期的な
-バージョン更新は `dependabot.yml` がなければ動かないため、security updates を ON にしていても
-`dependabot.yml` の代わりにはならない。
-
-### Ecosystems
-
-| 検出するファイル | `package-ecosystem` |
-|---|---|
-| `.github/workflows/*.yml` | `github-actions` |
-| `uv.lock`（無ければ `pyproject.toml`・`requirements*.txt`） | `uv`（無ければ `pip`） |
-| `Dockerfile` | `docker` |
-| `package.json` | `npm` |
-| `Package.swift` | `swift` |
-| `*.csproj` | `nuget` |
-| `go.mod` | `gomod` |
-
-マニフェストが置かれているディレクトリごとに `directory` を指定する（サブディレクトリにある場合は
-`/` では検出されない）。
-
-### Defaults
-
-- 頻度（`schedule.interval`）は `weekly` を既定とする
-- `open-pull-requests-limit` は ecosystem ごとに 5 前後を目安とする（既定の 5 のままでよい。
-  PR が溜まりやすい ecosystem だけ下げる）
-
-```yaml
-version: 2
-updates:
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-  - package-ecosystem: "uv"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-  - package-ecosystem: "docker"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-```
-
-### Out of Scope for Dependabot
-
-次は Dependabot が上げられないため、運用側が手動で更新する。
-
-- digest 固定のコンテナイメージ（cloudflared、Caddy 等）
-- ホストの OS・Docker・ランタイム本体
-
-### Verification
-
-`check-charter.yml` が、マニフェストがあるのに対応する `package-ecosystem` が
-`dependabot.yml` に無い場合（`dependabot.yml` 自体が無い場合を含む）に警告する。現在は警告のみで、
-既存リポジトリへの影響を確認してから失敗扱いにする。`directory` の過不足は検査しない。
+Dependabot の version updates の設計（対象エコシステム・既定値・対象外・検証）。本文は [CI_DEPENDABOT.md](CI_DEPENDABOT.md) に分離した。
 
 ## Branch Protection (Ruleset)
 
-**確認場所:** GitHub リポジトリ → Settings → Rules → Rulesets
-
-Classic branch protection（Settings → Branches）ではなく **Ruleset** を使う。既存に Classic
-branch protection が設定されている場合は削除し、下記の Ruleset を新規作成する（Classic と
-Ruleset の使い分けの詳細は full 版の
-[GITHUB_SETTINGS.md（full）](https://github.com/y-marui/dev-charter/blob/full/topics/GITHUB_SETTINGS.md)
-の「Existing Ruleset Check」を参照）。
-
-> **注意:** 「Require status checks to pass before merging」を ON にすると、「Require a
-> pull request before merging」の ON/OFF に関わらず直接pushにも適用される。新規にpushする
-> commitはpush時点でまだそのSHAに対する成功ステータスが存在しないため、bypassなしでは
-> **直接pushそのものがブロックされてしまう**（`push` トリガーのCIも、ステータスが記録
-> されるのはpush受理後になるため間に合わない）。「direct push許容」と「必須ステータス
-> チェック」は、下記のようにオーナーをbypass actorにしない限り両立しない。
-
-### Content
-
-「Require a pull request before merging」は **OFFのまま**にして直接pushの余地を残しつつ、
-リポジトリオーナー（実質1名の個人開発を想定）を bypass actor として登録する。bypassの
-目的は「PR必須を免除する」ことではなく、**「Require status checks」が直接pushをブロック
-してしまう副作用を、オーナーの分だけ打ち消す**こと。
-
-```
-Name: main-protection
-Target: main
-Enforcement: Active
-
-Rules:
-☐ Require a pull request before merging   （OFFのまま。直接pushを許可する）
-☑ Require status checks to pass before merging
-  └ Status checks: CI (GitHub Actions)
-  └ Status checks: Dev Charter (GitHub Actions)   ← dev-charter-check.yml を導入している場合
-☑ Block force pushes
-☑ Restrict deletions
-
-Bypass list:
-  Repository admin — Bypass mode: Always
-```
-
-> **注意:** full 版のRulesetにある「Require conversation resolution before merging」は
-> lite では設定できない。この設定は GitHub API 上 "Require a pull request before merging"
-> のパラメータとしてのみ存在し、そのルール自体が「変更は必ずPR経由」を強制する一部のため、
-> 「Require a pull request」をOFFにする lite の設計とは技術的に両立しない。lite では
-> 会話解決の強制を諦め、direct push の余地を残すことを優先する。
-
-full 版との差分は「Require a pull request before merging」をOFFにする点、「Require
-conversation resolution before merging」を設定しない点、bypass actor（Repository admin,
-mode: Always）を追加する点。
-
-```json
-{
-  "actor_id": 5,
-  "actor_type": "RepositoryRole",
-  "bypass_mode": "always"
-}
-```
-
-`actor_id: 5` は Repository admin ロール（個人リポジトリでは実質オーナー本人）。
-`bypass_mode: "always"` は「この Ruleset のあらゆる制約を常にバイパスできる」ことを意味する
-（full 版の[CI_POLICY.md（full）の Bypass Actor](https://github.com/y-marui/dev-charter/blob/full/topics/CI_POLICY.md#bypass-actor-repository-admin)
-にある `bypass_mode: "pull_request"`（PR経由のマージ時のみ必須チェックをバイパスできるが
-直接pushは引き続き禁止）よりも広い権限である点に注意）。
-
-### Why a Bypass Actor Is Necessary
-
-Ruleset自体には「直接pushは許可しつつ、PRを使う場合だけCIを必須にする」という中間モードは
-存在しない。「Require a pull request before merging」をOFFにしても、他のルールが自動的に
-直接pushへ適用されなくなるわけではなく、`Require status checks` は直接pushにも適用され続ける。
-そして新規commitには push時点で成功ステータスが存在しないため、この設定単体では
-**オーナーの直接pushすら拒否されてしまう**（上記の注意参照）。
-
-そこで、オーナーだけを bypass actor（mode: always）にすることで、「オーナーは直接push
-を含めて自由に運用できるが、それ以外（将来の共同作業者・Dependabot・`update-charter`
-自動PR等）がPRを経由する場合は `Require status checks` が実際に効く」という状態を作る。
-オーナー自身がPRを経由する場合も、bypass権限によりCI未通過のままマージすることは技術的
-には可能だが、通常はCIグリーンを確認してからマージする運用とする。`pull_request` ルール
-自体を持たないため、会話解決の強制はオーナー・非オーナーいずれについても働かない
-（上記の注意参照）。
-
-### Migration for Existing Adopters
-
-Classic branch protection（`enforce_admins`・`required_conversation_resolution` 等）を
-既に設定している採用先は、上記 Ruleset（オーナーのbypass actor登録を含む）への移行が
-別途必要になる。
+main ブランチの Ruleset と必須ステータスチェックの設計。本文は [CI_BRANCH_PROTECTION.md](CI_BRANCH_PROTECTION.md) に分離した。
 
 ## Status Check Configuration
 
