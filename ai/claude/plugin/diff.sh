@@ -46,7 +46,14 @@ with open(marketplaces_path, encoding="utf-8") as f:
 declared_mkt = {m["name"] for m in declared.get("marketplaces", [])}
 actual_mkt = set(marketplaces.keys())
 declared_plugins = set(declared.get("plugins", []))
-actual_plugins = set(installed.get("plugins", {}).keys())
+actual_plugins = {
+    name
+    for name, entries in installed.get("plugins", {}).items()
+    if any(
+        isinstance(e, dict) and e.get("scope", "user") == "user"
+        for e in (entries if isinstance(entries, list) else [entries])
+    )
+}
 
 only_in_actual = sorted(actual_mkt - declared_mkt) + sorted(actual_plugins - declared_plugins)
 only_in_files = sorted(declared_mkt - actual_mkt) + sorted(declared_plugins - actual_plugins)

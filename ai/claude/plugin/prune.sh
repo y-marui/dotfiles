@@ -28,10 +28,25 @@ def load(path):
 
 declared_plugins = set(declared.get("plugins", []))
 declared_marketplaces = {entry["name"] for entry in declared.get("marketplaces", [])}
-actual_plugins = set(load(installed_path).get("plugins", {}))
+actual_plugins = {
+    name
+    for name, entries in load(installed_path).get("plugins", {}).items()
+    if any(
+        isinstance(e, dict) and e.get("scope", "user") == "user"
+        for e in (entries if isinstance(entries, list) else [entries])
+    )
+}
 actual_marketplaces = set(load(marketplaces_path))
+# local・project scope の plugin が使う marketplace は、削除すると plugin ごと消えるため残す
+in_use_marketplaces = {
+    name.rsplit("@", 1)[1]
+    for name in load(installed_path).get("plugins", {})
+    if "@" in name
+}
 remove_plugins = sorted(actual_plugins - declared_plugins)
-remove_marketplaces = sorted(actual_marketplaces - declared_marketplaces)
+remove_marketplaces = sorted(
+    actual_marketplaces - declared_marketplaces - in_use_marketplaces
+)
 
 if not remove_plugins and not remove_marketplaces:
     print("  (nothing to prune)")

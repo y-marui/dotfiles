@@ -46,6 +46,21 @@ function Get-Value {
     return $Default
 }
 
+# installed_plugins.json のうち user scope に入っている plugin 名だけを返す（local・project scope は管理対象外）。
+function Get-UserScopePluginNames {
+    param($Installed)
+
+    $plugins = Get-Value $Installed 'plugins' @{}
+    $names = @()
+    foreach ($name in $plugins.Keys) {
+        $userEntries = @(@($plugins[$name]) | Where-Object {
+            $_ -is [System.Collections.IDictionary] -and ((-not $_.Contains('scope')) -or $_['scope'] -eq 'user')
+        })
+        if ($userEntries.Count -gt 0) { $names += [string]$name }
+    }
+    return [string[]]$names
+}
+
 # 文字列の集合を ordinal 順に並べる（Python の sorted() と同じ順序）。
 function Sort-Ordinal {
     param([string[]]$Items)

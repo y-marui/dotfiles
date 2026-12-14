@@ -21,7 +21,7 @@ $marketplacesJson = Join-Path $HOME '.claude\plugins\known_marketplaces.json'
 Write-Host '==> Adding missing marketplaces / plugins from plugins.json...'
 $declared = Read-JsonFile -Path $pluginsFile
 $actualMkt = [string[]]@((Read-JsonFileOrEmpty -Path $marketplacesJson).Keys)
-$actualPlugins = [string[]]@((Get-Value (Read-JsonFileOrEmpty -Path $installedJson) 'plugins' @{}).Keys)
+$actualPlugins = [string[]]@(Get-UserScopePluginNames -Installed (Read-JsonFileOrEmpty -Path $installedJson))
 
 $missingMkt = @(@(Get-Value $declared 'marketplaces' @()) | Where-Object { $_['name'] -notin $actualMkt })
 $missingPlugins = @(@(Get-Value $declared 'plugins' @()) | Where-Object { $_ -notin $actualPlugins })

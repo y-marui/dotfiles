@@ -16,6 +16,7 @@ _最終更新: 2026-10-19_
 | `docs/repository-layout.md` | `AI_CONTEXT.md`から分けたディレクトリ構成・shell責務表・zprezto | `shell/`、`scripts/setup-prezto.sh` |
 | `ai/references/github-pr-operations.md` | `AI_CONTEXT_CLI.md`から分けたGitHub PR運用（MCP書込失敗時・連続merge・on hold） | `ai/AI_CONTEXT_CLI.md` |
 | `ai/references/workspace-and-mcp.md` | `AI_CONTEXT_CLI.md`から分けた作業ディレクトリとMCP登録scope | `ai/AI_CONTEXT_CLI.md` |
+| `docs/ai-plugins.md` | Claude Code plugin の scope 別の置き場所と、Claude Code・Codex の公式の直接連携 | `docs/ai-configuration.md`、`ai/claude/plugin/plugins.json`、`ai/codex/mcp/servers.json` |
 | `ai/skills/{session-handoff,obsidian-save-record}/references/` | 各SKILL.mdから分けた分類表・アーカイブ手順・特殊会話の規則 | 各`SKILL.md` |
 
 ## Raspberry Pi Platform

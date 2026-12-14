@@ -10,10 +10,12 @@ $marketplacesJson = Join-Path $HOME '.claude\plugins\known_marketplaces.json'
 $declared = Read-JsonFile -Path $pluginsFile
 $declaredPlugins = [string[]]@(Get-Value $declared 'plugins' @())
 $declaredMarketplaces = [string[]]@(@(Get-Value $declared 'marketplaces' @()) | ForEach-Object { $_['name'] })
-$actualPlugins = [string[]]@((Get-Value (Read-JsonFileOrEmpty -Path $installedJson) 'plugins' @{}).Keys)
+$actualPlugins = [string[]]@(Get-UserScopePluginNames -Installed (Read-JsonFileOrEmpty -Path $installedJson))
 $actualMarketplaces = [string[]]@((Read-JsonFileOrEmpty -Path $marketplacesJson).Keys)
 $removePlugins = @(Get-SetDifference -A $actualPlugins -B $declaredPlugins)
-$removeMarketplaces = @(Get-SetDifference -A $actualMarketplaces -B $declaredMarketplaces)
+# local・project scope の plugin が使う marketplace は、削除すると plugin ごと消えるため残す
+$inUseMarketplaces = [string[]]@(@((Read-JsonFileOrEmpty -Path $installedJson)['plugins']).Keys | Where-Object { $_ -like '*@*' } | ForEach-Object { $_.Substring($_.LastIndexOf('@') + 1) })
+$removeMarketplaces = @(Get-SetDifference -A (Get-SetDifference -A $actualMarketplaces -B $declaredMarketplaces) -B $inUseMarketplaces)
 
 if ($removePlugins.Count -eq 0 -and $removeMarketplaces.Count -eq 0) {
     Write-Host '  (nothing to prune)'

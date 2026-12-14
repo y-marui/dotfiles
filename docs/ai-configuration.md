@@ -47,6 +47,8 @@ IDE/app と local/project scope のMCPは検出するが `prune` の対象外と
 `~/.claude.json` 内の端末・リポジトリ固有設定、project scopeは各リポジトリの
 `.mcp.json` にある共有設定として区別して表示する。
 
+Plugin の置き場所（scope）と Codex との連携は [AI Plugins](ai-plugins.md) を参照する。
+
 参照: [Claude Code ドキュメント](https://docs.anthropic.com/en/docs/claude-code)
 
 仙台3館の映画推薦とGlance Taskへの映画登録は [Cinema Skills](cinema-skills.md) を参照する。

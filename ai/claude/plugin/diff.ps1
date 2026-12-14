@@ -32,7 +32,7 @@ $marketplaces = Read-JsonFile -Path $marketplacesJson
 $declaredMkt = [string[]]@(@(Get-Value $declared 'marketplaces' @()) | ForEach-Object { $_['name'] })
 $actualMkt = [string[]]@($marketplaces.Keys)
 $declaredPlugins = [string[]]@(Get-Value $declared 'plugins' @())
-$actualPlugins = [string[]]@((Get-Value $installed 'plugins' @{}).Keys)
+$actualPlugins = [string[]]@(Get-UserScopePluginNames -Installed $installed)
 
 $onlyInActual = @(Get-SetDifference -A $actualMkt -B $declaredMkt) + @(Get-SetDifference -A $actualPlugins -B $declaredPlugins)
 $onlyInFiles = @(Get-SetDifference -A $declaredMkt -B $actualMkt) + @(Get-SetDifference -A $declaredPlugins -B $actualPlugins)
