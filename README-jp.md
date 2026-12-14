@@ -12,6 +12,14 @@ Python 開発環境・UI デザイン・
 [CHARTER_INDEX.md](CHARTER_INDEX.md) を参照。それらが必要な場合は `full`
 ブランチを検討すること。
 
+フックスクリプトは、`docs/dev-charter/scripts/` に次の 2 本だけを同梱する。
+デフォルトブランチへの直接コミットを防ぐ `check-not-on-default-branch`（案内先の
+`new-branch` を含む）と、コミットメッセージの Conventional Commits 形式を検証する
+`check-conventional-commit` である。`full` と同じファイルから生成するため、採用先が
+自前のコピーを持つ必要はない。ほかのフックは `full` のみで配布する。
+`.pre-commit-config.yaml` への追加方法は
+[SECURITY_HOOK_SETUP.md](SECURITY_HOOK_SETUP.md) を参照。
+
 ## Install (git subtree)
 
 ```
@@ -50,36 +58,14 @@ git remote add dev-charter https://github.com/y-marui/dev-charter
 git subtree pull --prefix=docs/dev-charter dev-charter lite --squash
 ```
 
-> **Note（テンプレートリポジトリから作成したプロジェクト）:**
-> GitHub テンプレートはファイルのみコピーし git 履歴を引き継がないため、`git subtree pull` は失敗します。
-> `check-charter.yml` ワークフローがこのケースを自動検出して対処します。
-> 手動で更新する場合は `git subtree pull` の代わりに以下を実行してください：
-> 作業ツリーが clean であることを確認してから実行してください（`git reset --hard HEAD` は未コミット変更を破棄します）。
-> ```bash
-> git remote add dev-charter https://github.com/y-marui/dev-charter || true
-> git fetch dev-charter
-> git reset --hard HEAD
-> git clean -fd docs/dev-charter/
-> SPLIT=$(git rev-parse dev-charter/lite)
-> rm -rf docs/dev-charter/
-> mkdir -p docs/dev-charter/
-> git archive dev-charter/lite | tar -x -C docs/dev-charter/
-> git add docs/dev-charter/
-> git commit -m "Squashed 'docs/dev-charter/' content from commit ${SPLIT}
->
-> git-subtree-dir: docs/dev-charter
-> git-subtree-split: ${SPLIT}"
-> ```
-
-> **注意（更新 PR のマージ方法）：** 更新 PR（`update-charter` 等）は **merge commit** でマージする。squash merge・rebase merge は使わない。`git subtree pull --squash` は merge commit の第2親に `git-subtree-dir` / `git-subtree-split` を記録し、次回の `git subtree pull` はこれを手がかりに基点を探す。squash・rebase でマージすると記録が履歴から消え、全差し替えのフォールバックになる。
+> **Note:** 更新時の例外ケース（テンプレートリポジトリから作成したプロジェクト、更新 PR のマージ方法、`docs/dev-charter` のみの更新 PR）は
+> [UPDATE_NOTES.md](UPDATE_NOTES.md#japanese) を参照。
 
 更新後、以下のプロンプトを AI ツールに貼り付けてください：
 
 ```
 docs/dev-charter/UPDATE_CHECKLIST.md を実行して
 ```
-
-> **注意（`docs/dev-charter` のみの更新 PR）：** `docs/dev-charter/` だけを変更する差分は、`UPDATE_CHECKLIST` の実施を示す印がないと push 前（pre-push）と CI（`check-charter.yml`）で失敗する。チェックリストで `docs/dev-charter/` 以外のファイルを直した場合は不要。何も直す必要がなければ `git commit --allow-empty -m "chore: confirm UPDATE_CHECKLIST" -m "Update-Checklist: done"` を足して push する。
 
 ## Version Check (CI)
 

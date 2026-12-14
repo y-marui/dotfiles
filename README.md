@@ -13,6 +13,10 @@ monetization policy, and so on) is not included. See
 [CHARTER_INDEX.md](CHARTER_INDEX.md) for what's included. If you need that
 content, consider the `full` branch instead.
 
+lite ships only two hooks (`docs/dev-charter/scripts/`): blocking direct commits
+to the default branch and the Conventional Commits check, generated from the
+same files as `full`. Setup: [SECURITY_HOOK_SETUP.md](SECURITY_HOOK_SETUP.md).
+
 ## Install (git subtree)
 
 ```
@@ -51,36 +55,14 @@ git remote add dev-charter https://github.com/y-marui/dev-charter
 git subtree pull --prefix=docs/dev-charter dev-charter lite --squash
 ```
 
-> **Note (projects created from a template repository):**
-> GitHub templates copy files only — git history is not carried over — so `git subtree pull` will fail.
-> The `check-charter.yml` workflow detects this automatically and handles it.
-> For manual updates, use the following instead of `git subtree pull`:
-> Make sure the working tree is clean first (`git reset --hard HEAD` discards uncommitted changes).
-> ```bash
-> git remote add dev-charter https://github.com/y-marui/dev-charter || true
-> git fetch dev-charter
-> git reset --hard HEAD
-> git clean -fd docs/dev-charter/
-> SPLIT=$(git rev-parse dev-charter/lite)
-> rm -rf docs/dev-charter/
-> mkdir -p docs/dev-charter/
-> git archive dev-charter/lite | tar -x -C docs/dev-charter/
-> git add docs/dev-charter/
-> git commit -m "Squashed 'docs/dev-charter/' content from commit ${SPLIT}
->
-> git-subtree-dir: docs/dev-charter
-> git-subtree-split: ${SPLIT}"
-> ```
-
-> **Note (merging the update PR):** Merge update PRs (`update-charter` etc.) with a **merge commit**; never squash or rebase merge. `git subtree pull --squash` records `git-subtree-dir` / `git-subtree-split` in the second parent of its merge commit, and the next `git subtree pull` finds its base by those trailers. Squash or rebase merging drops them and forces a full re-sync fallback.
+> **Note:** Edge cases around updating (projects created from a template repository, how to merge the update PR, and update PRs that only touch `docs/dev-charter`) are described in
+> [UPDATE_NOTES.md](UPDATE_NOTES.md#english).
 
 After updating, paste the following prompt into your AI tool:
 
 ```
 Run docs/dev-charter/UPDATE_CHECKLIST.md
 ```
-
-> **Note (update PRs that only touch `docs/dev-charter`):** A diff that only changes `docs/dev-charter/` fails pre-push and CI (`check-charter.yml`) unless it carries a sign that `UPDATE_CHECKLIST` was run. Not needed if the checklist changed any file outside `docs/dev-charter/`. If nothing needed fixing, add `git commit --allow-empty -m "chore: confirm UPDATE_CHECKLIST" -m "Update-Checklist: done"` and push.
 
 ## Version Check (CI)
 
