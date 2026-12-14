@@ -37,13 +37,22 @@ actual_plugins = {
     )
 }
 actual_marketplaces = set(load(marketplaces_path))
-# local・project scope の plugin が使う marketplace は、削除すると plugin ごと消えるため残す
-in_use_marketplaces = {
-    name.rsplit("@", 1)[1]
-    for name in load(installed_path).get("plugins", {})
-    if "@" in name
-}
 remove_plugins = sorted(actual_plugins - declared_plugins)
+
+
+def is_user_entry(entry):
+    return isinstance(entry, dict) and entry.get("scope", "user") == "user"
+
+
+# user scope の削除後にも残る導入（local・project scope）が使う marketplace は、削除すると
+# plugin ごと消えるため残す。これから消す user scope の導入は数えない
+in_use_marketplaces = set()
+for name, entries in load(installed_path).get("plugins", {}).items():
+    if "@" not in name:
+        continue
+    entries = entries if isinstance(entries, list) else [entries]
+    if any(not (name in remove_plugins and is_user_entry(e)) for e in entries):
+        in_use_marketplaces.add(name.rsplit("@", 1)[1])
 remove_marketplaces = sorted(
     actual_marketplaces - declared_marketplaces - in_use_marketplaces
 )

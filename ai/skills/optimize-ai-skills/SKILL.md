@@ -5,7 +5,7 @@ description: "Audit and rewrite existing agent skills for lower context cost and
 
 # Optimize AI Skills
 
-既存の Agent Skill を、動作・権限・安全境界を保ったまま簡潔で判断しやすい内容にする。新規 skill の設計・作成は `skill-creator` を使う。
+既存の Agent Skill を、動作・権限・安全境界を保ったまま簡潔で判断しやすい内容にする。skill の書き方の一般原則（description・段階的な読み込み・簡潔さ）、評価の繰り返し、description の最適化は、公式の `skill-creator`（Anthropic の plugin。Codex は同名の標準 skill）に従う。新規 skill の設計・作成も `skill-creator` を使う。このskillは、動作を変えない最適化の約束（契約の保全・仕様変更の承認・検証）だけを持つ。
 
 ## Scope
 
@@ -23,10 +23,10 @@ description: "Audit and rewrite existing agent skills for lower context cost and
 
 ## Optimize
 
-1. frontmatter の `description` は、何をする skill か、いつ使うか、誤って使われやすい隣接タスクとの境界だけを短く記す。
-2. `SKILL.md` 本文には、実行判断を変える前提・制約・手順・検証だけを残す。一般的な助言、同義反復、過度な前置き、装飾、区切り線は削る。
-3. 常に必要な情報は本文に置く。条件付きで長い手順・仕様・例は、実際に参照される場合だけ `references/` 等へ分け、本文から読む条件を明示する。
-4. 箇条書きと短い命令文を優先する。用語、コマンド、パス、実UI文言は正確に維持する。
+1. 書き方の一般原則は `skill-creator` の指針に従う。`description` は、何をする skill か、いつ使うか、隣接タスクとの境界だけを短く記す。
+2. 本文には、実行判断を変える前提・制約・手順・検証だけを残す。助言、同義反復、前置き、装飾、区切り線は削る。
+3. 条件付きで長い手順・仕様・例は、実際に参照される場合だけ `references/` 等へ分け、本文から読む条件を明示する。
+4. 用語、コマンド、パス、実UI文言は正確に維持する。
 
 対象が扱う成果物に応じ、次の要素を既存の目的を変えない範囲で反映する。
 

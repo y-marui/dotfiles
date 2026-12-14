@@ -18,11 +18,18 @@ local scope は各 repo の `.claude/settings.local.json`（gitignore 対象）�
 | local | `swift-lsp` | `swift-*` |
 | local | `frontend-design` | `web-*`（`web-preprint-publish-tracker`・`web-sendaicmc`・`web-sendaicmc-members`・`web-ymarui`） |
 | local | `typescript-lsp` | `web-sendaicmc-members` |
+| local | `claude-security` | `web-preprint-publish-tracker`・`web-sendaicmc-members` |
+| local | `skill-creator` | `dotfiles`・`dotfiles-private`・`skills-sendaicmc`（skill を作る・直す repo） |
 
 - `claude-code-setup` は読み取り専用の提案 plugin。user scope に置くと全 repo で有効になり、
   `plugins.json` に宣言すると `dots claude apply` が有効状態で入れ直すため、常設しない。
   新規 repo の作成直後だけ、その repo で `claude plugin install -s local claude-code-setup@claude-plugins-official`
   を実行して提案を受け、終わったら `claude plugin uninstall -s local claude-code-setup@claude-plugins-official` で外す。
+- `claude-security` は、コード全体を調べるため利用量が大きい。必要なときだけ実行する。設定項目 `live_view`
+  は、スキャン中にプラグインのコードがプロンプト・対象ファイル・Claude Code の設定を読む。有効にするかは
+  各端末で `/plugin configure claude-security@claude-plugins-official` で決める。
+- `skill-creator` は skill の作成・改善・評価の公式 plugin。`optimize-ai-skills` は、一般原則を
+  これに任せ、動作を変えない最適化の約束だけを持つ。Codex は同名の標準 skill を使う。
 - `claude-md-management` の `/revise-claude-md` は `CLAUDE.md` を直接書き換える。この環境の
   `CLAUDE.md` は `@./AI_CONTEXT.md` を import するだけなので使わず、読み取り中心の
   `claude-md-improver` による点検だけに使う。
