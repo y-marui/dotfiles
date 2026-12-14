@@ -21,12 +21,6 @@ max_tokens = 30000
 reason = "コマンド・フックの仕様の正本で、機能ごとの節を1ファイルに集約している"
 
 [[grace]]
-path = "docs/file-map.md"
-max_lines = 200
-max_tokens = 7500
-reason = "ファイルレベルの依存関係の一覧表で、行ごとに1ファイルの説明が要る"
-
-[[grace]]
 path = "docs/self-hosted-runner.md"
 max_lines = 380
 max_tokens = 6500
