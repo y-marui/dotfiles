@@ -1,5 +1,5 @@
 ---
-description: "docs/ の更新案をローカル LLM に作らせるプロンプト集。architecture.md・file-map.md の更新と dev-charter スクリプトの同期用"
+description: "docs/ の更新案をローカル LLM に作らせるプロンプト集。architecture.md の更新と dev-charter スクリプトの同期用"
 ---
 # Maintenance
 
@@ -28,26 +28,7 @@ dotfiles リポジトリの docs/architecture.md を更新してください。
 ## Key Dependencies
 | ライブラリ / モジュール | 用途 |
 
-注意: Overview は3行以内、ファイルレベルの詳細は書かない（file-map.md に委譲）、主要な依存のみ列挙する。
-```
-
-## Updating docs/file-map.md
-
-```
-dotfiles リポジトリの docs/file-map.md を更新してください。
-
-手順:
-1. 直近の変更（git diff / 直近のコミット）で触れたファイルを確認する
-2. 既存の docs/file-map.md を読む
-3. 該当ファイルについて、以下のフォーマットで追記案を、根拠となるファイルパスとともに出力する
-
-フォーマット:
-## [モジュール / 機能名]
-| ファイル | 役割 | 主な依存先 |
-|---|---|---|
-| `path/to/file` | 説明 | `path/to/dependency` |
-
-注意: 全ファイルを網羅しなくてよい。未探索ファイルは記載しない。更新時は _最終更新: YYYY-MM-DD_ も更新する。
+注意: Overview は3行以内、ファイルレベルの詳細は書かない、主要な依存のみ列挙する。
 ```
 
 ## Syncing dev-charter scripts

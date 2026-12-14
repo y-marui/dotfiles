@@ -35,7 +35,7 @@ Raspberry PiのOS更新・Homebridge公式コンテナ・復旧手順は
 | private 設定、マシン固有設定、`Brewfile.local`、環境変数 | [docs/local-settings.md](docs/local-settings.md) |
 | pre-commit フック（gitleaks）と誤検知への対処 | [docs/security-hooks.md](docs/security-hooks.md) |
 | Obsidian の会話 Record と skill の責務 | [docs/obsidian-workflow.md](docs/obsidian-workflow.md) |
-| 構造・ファイル対応・開発規約 | [architecture](docs/architecture.md) / [file-map](docs/file-map.md) / [DEVELOPING.md](DEVELOPING.md) |
+| 構造・開発規約 | [architecture](docs/architecture.md) / [DEVELOPING.md](DEVELOPING.md) |
 
 ## Daily Use
 
