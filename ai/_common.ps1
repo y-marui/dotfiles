@@ -61,6 +61,24 @@ function Get-UserScopePluginNames {
     return [string[]]$names
 }
 
+# user scope の削除後にも残る導入（local・project scope など）を持つ plugin の marketplace 名を返す。
+# RemovedUserPlugins に挙げた plugin の user scope の導入は、これから消えるため数えない。
+function Get-RemainingMarketplaceNames {
+    param($Installed, [string[]]$RemovedUserPlugins = @())
+
+    $plugins = Get-Value $Installed 'plugins' @{}
+    $names = @()
+    foreach ($name in $plugins.Keys) {
+        if ($name -notlike '*@*') { continue }
+        $remaining = @(@($plugins[$name]) | Where-Object {
+            $isUser = $_ -is [System.Collections.IDictionary] -and ((-not $_.Contains('scope')) -or $_['scope'] -eq 'user')
+            -not (($RemovedUserPlugins -contains $name) -and $isUser)
+        })
+        if ($remaining.Count -gt 0) { $names += $name.Substring($name.LastIndexOf('@') + 1) }
+    }
+    return [string[]]$names
+}
+
 # 文字列の集合を ordinal 順に並べる（Python の sorted() と同じ順序）。
 function Sort-Ordinal {
     param([string[]]$Items)

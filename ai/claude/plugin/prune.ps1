@@ -13,8 +13,8 @@ $declaredMarketplaces = [string[]]@(@(Get-Value $declared 'marketplaces' @()) | 
 $actualPlugins = [string[]]@(Get-UserScopePluginNames -Installed (Read-JsonFileOrEmpty -Path $installedJson))
 $actualMarketplaces = [string[]]@((Read-JsonFileOrEmpty -Path $marketplacesJson).Keys)
 $removePlugins = @(Get-SetDifference -A $actualPlugins -B $declaredPlugins)
-# local・project scope の plugin が使う marketplace は、削除すると plugin ごと消えるため残す
-$inUseMarketplaces = [string[]]@(@((Read-JsonFileOrEmpty -Path $installedJson)['plugins']).Keys | Where-Object { $_ -like '*@*' } | ForEach-Object { $_.Substring($_.LastIndexOf('@') + 1) })
+# user scope の削除後にも残る導入（local・project scope）が使う marketplace は、削除すると plugin ごと消えるため残す
+$inUseMarketplaces = [string[]]@(Get-RemainingMarketplaceNames -Installed (Read-JsonFileOrEmpty -Path $installedJson) -RemovedUserPlugins $removePlugins)
 $removeMarketplaces = @(Get-SetDifference -A (Get-SetDifference -A $actualMarketplaces -B $declaredMarketplaces) -B $inUseMarketplaces)
 
 if ($removePlugins.Count -eq 0 -and $removeMarketplaces.Count -eq 0) {
