@@ -1,6 +1,8 @@
 # Brewfile
 # brew bundle install --file=macos/Brewfile
 
+tap "saffsanity/sill"
+
 # ── CLI tools ─────────────────────────────────────────────────────────────────
 brew "curl"
 brew "fzf"
@@ -126,6 +128,7 @@ cask "microsoft-auto-update"
 cask "microsoft-office"
 cask "monitorcontrol"
 cask "obsidian"
+cask "saffsanity/sill/sill"
 # mysides: Deprecated upstream (2025-10-13). Replaced by macos/mysides.py (pyobjc via uv)
 
 # ── macOS アプリ（コミュニケーション） ──────────────────────────────────────────
