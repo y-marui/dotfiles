@@ -37,8 +37,16 @@ actual_plugins = {
     )
 }
 actual_marketplaces = set(load(marketplaces_path))
+# local・project scope の plugin が使う marketplace は、削除すると plugin ごと消えるため残す
+in_use_marketplaces = {
+    name.rsplit("@", 1)[1]
+    for name in load(installed_path).get("plugins", {})
+    if "@" in name
+}
 remove_plugins = sorted(actual_plugins - declared_plugins)
-remove_marketplaces = sorted(actual_marketplaces - declared_marketplaces)
+remove_marketplaces = sorted(
+    actual_marketplaces - declared_marketplaces - in_use_marketplaces
+)
 
 if not remove_plugins and not remove_marketplaces:
     print("  (nothing to prune)")
