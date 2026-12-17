@@ -15,6 +15,7 @@ AI はタスク開始時に以下の順で参照する:
 - [CONTRIBUTING.md](CONTRIBUTING.md)（PR・Issue ルール）
 - [docs/architecture.md](docs/architecture.md)（環境・モジュール・コンポーネント構造）
 - [docs/specification.md](docs/specification.md)（コマンドの動作定義）
+- [docs/project-management.md](docs/project-management.md)（docs と Issue・Project の責務境界）
 
 ## Applied Charter Principles
 
@@ -50,14 +51,6 @@ AI はタスク開始時に以下の順で参照する:
 - Zellij・`ssh` ラッパー: [docs/zellij-ssh-wrapper.md](docs/zellij-ssh-wrapper.md) の「Implementation Rules」
 - ファイル・ディレクトリの追加・移動、shell 設定、zprezto: [docs/repository-layout.md](docs/repository-layout.md)
 - コマンド（`make`・`dots`）: [docs/commands.md](docs/commands.md) の「Rules When Changing Commands」（動作定義は [docs/specification.md](docs/specification.md)）
-
-## Documentation and Task Management
-
-完成後も参照する設計・運用・復旧は `docs/` に残し、進捗・期限・ブロッカー・調査途中の情報は GitHub Issue・Project で管理する。
-仕様・ルール・構成を変えたときは、同じ作業内で関連ドキュメント（`AI_CONTEXT.md`・`README.md` 等のルートファイルを含む）を更新する。
-公開リポジトリのため、実機固有のホスト名、IP アドレス、鍵情報、不要なサービス構成は Issue・Project・docs に載せない。
-
-詳細な責務境界、引用元、整合性確認条件は `docs/project-management.md` を参照する。
 
 ## Secret Management Rules
 

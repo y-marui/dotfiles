@@ -1,5 +1,5 @@
 ---
-description: "CLI 作業の環境別手順。iOS Simulator、Warp ラッパー、zsh の対話プロンプトの注意点"
+description: "CLI 作業の環境別手順。iOS Simulator、zsh 組み込みの `log`"
 ---
 # CLI Environment Procedures
 
@@ -10,26 +10,8 @@ description: "CLI 作業の環境別手順。iOS Simulator、Warp ラッパー�
 
 このマシンのXcodeには独立した`Simulator.app`が存在しない（`/Applications/Xcode.app/Contents/Developer/Applications/`自体がない）。シミュレータの画面は**「Device Hub」**という別アプリに統合されている（Xcodeメニューの `Open Developer Tool` → `Device Hub`、またはアプリ一覧から直接起動）。`xcrun simctl boot`/`install`/`launch` 等のCLIコマンド自体は従来どおり動作し、Device Hubを開けば起動済みのシミュレータ画面が表示される。`open -a Simulator`は失敗するので使わない。
 
-## Warp Command Wrappers
+## zsh Builtin `log`
 
-Warp ターミナルで `ssh`・`make`・`diff` 等のラッパー由来のエラー
-（例: `(eval):1: make: function definition file not found`）が発生した場合は、
-`command ssh ...` / `command make ...` / `command diff ...` で回避する。
-対象が安全ガードを持つ関数の場合は、その制約を維持できることを確認する。
-
-## zsh Interactive Prompts and Auto-ls
-
-この環境の zsh には、Bash ツールの出力に影響する挙動が 4 つある。
-
-- `cd` は、移動後に自動で `ls` を実行する（`dotfiles/shell/zshrc` の関数）。
-  `cd` を含むコマンドの出力にディレクトリの一覧が混ざり、`grep` などの結果を読み違えやすい。
-  ディレクトリを変えずに済む場合は `git -C <dir>` や絶対パスを使う
-- `rm` は確認を求めることがあり（`remove <file>?`）、確認待ちのまま停止して、後続のコマンドを含む処理全体が止まる。
-  非対話で削除する場合は、対象を確認したうえで `rm -f` を使う
-- `cp` は `cp -i` のエイリアスで、既存ファイルの上書き時に確認を求める。
-  非対話では `not overwritten` となり、終了コード 1 で上書きされない。
-  `;` や改行で後続コマンドを続けると失敗を見落とし、バックアップ復元などで古い内容が残る。
-  上書きが必要な場合は、対象を確認したうえで `command cp -f` を使う
-- `log` は zsh の組み込みコマンドで、macOS の統合ログ（`/usr/bin/log`）を隠す。
-  `log show` や `log stream` は `too many arguments` で失敗する。
-  ログを見るときは `/usr/bin/log` とフルパスで呼ぶ
+`log` は zsh の組み込みコマンドで、macOS の統合ログ（`/usr/bin/log`）を隠す。
+`log show` や `log stream` は `too many arguments` で失敗する。
+ログを見るときは `/usr/bin/log` とフルパスで呼ぶ

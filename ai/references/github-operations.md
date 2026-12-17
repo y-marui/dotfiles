@@ -1,5 +1,5 @@
 ---
-description: "GitHub 運用の手順。merge とブランチ整理、assignee、Issue の言語、アカウント情報、MCP 書き込みの gh への切替、延期 Issue の on hold ラベル"
+description: "GitHub 運用の手順。merge とブランチ整理、assignee、Issue の言語、アカウント情報、延期 Issue の on hold ラベル"
 ---
 # GitHub Operation Procedures
 
@@ -25,9 +25,6 @@ description: "GitHub 運用の手順。merge とブランチ整理、assignee、
 - `y-marui/*` および `fukami-lab-sot/*` リポジトリで Issue を作成する場合は、見逃し防止のため assignee に `y-marui` を設定する。
   AI が直接操作する場合も、自動化コマンド経由の場合も同様
 - 自分（`y-marui`）が作成する PR は、作成者として GitHub 上で追えるため assignee を付けない
-- Dependabot 等の bot や他者が作る PR は、各リポジトリの `auto-assign-self.yml`（`pull_request_target`）が assign する。
-  assignee 本人が作った PR は対象外。
-  組織所有リポジトリでは Actions 変数 `AUTO_ASSIGN_USER=y-marui` が必要（未設定だと `repository_owner` が組織名になる）
 
 ## Issue Language for Self-Executed Work
 
@@ -43,13 +40,6 @@ GitHub Issue の本文言語は、その Issue の残作業を誰が実行する
 GitHub / BMC アカウントの対応表: `~/.identity/accounts.yaml`（dotfiles-private で管理）。
 プロジェクトの GitHub オーナーを確認し、対応する `github` / `bmc` の値を使用する。
 `make private` を実行済みであればファイルが存在する。
-
-## When GitHub MCP write tools do not execute
-
-GitHub MCP の `create_pull_request` 等、書き込み系ツールが対話フォームを表示するだけで
-実行されない環境（Claude Code デスクトップアプリの Code タブ等）がある。
-フォームが表示されたが実行結果が返らない・ユーザーから見えないと言われた場合は、
-そのツール呼び出しを繰り返さず `gh` CLI に切り替える
 
 ## The on hold label for postponed issues
 

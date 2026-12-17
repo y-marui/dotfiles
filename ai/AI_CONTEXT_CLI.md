@@ -4,10 +4,6 @@ description: CLI・コーディング作業の規約（commit・push の承認�
 
 # AI Instructions for CLI and Coding Work
 
-## Scope
-
-読む条件は `AI_CONTEXT.md` の Context Routing に従う。矛盾時は `AI_CONTEXT.md` を優先する。
-
 ## Commit and Push
 
 - 作業中は、区切りのよい単位でこまめに commit してよい。ブランチを切るかどうかは、変更の規模・影響に応じて AI が判断する。
@@ -26,7 +22,7 @@ description: CLI・コーディング作業の規約（commit・push の承認�
 詳細は下表の `github-operations.md` を、該当する作業の前に読む。
 
 - PR・Issue は Web UI から直接作成・更新・マージしない。
-  書き込み系ツールが対話フォームを表示するだけで実行されない場合は `gh` に切り替える（詳細は下表）
+  書き込み系ツールが対話フォームを表示するだけで実行されない場合は、呼び出しを繰り返さず `gh` に切り替える
 - マージは merge commit を標準とし、squash・rebase は明示された場合のみ。
   `git subtree pull --squash` を含む更新 PR（`update-charter` 等）は、`git-subtree-split` の記録が
   履歴から消えて次回の更新が基点を失うため、squash・rebase にせず必ず merge commit でマージする
@@ -44,8 +40,7 @@ description: CLI・コーディング作業の規約（commit・push の承認�
 
 | 作業 | 読む場所 |
 | --- | --- |
-| 開発作業の開始（Project Home の解決）、ドキュメントと TODO の記録先・公開リポジトリに載せない運用情報、コーディングスタイル、git worktree の作成、App Store Connect の登録・提出準備 | `dev-workflow.md` |
-| PR のコンフリクト解消、マージ後のブランチ整理、Issue の作成（assignee・言語）、アカウント対応表、GitHub MCP の書き込み失敗、Issue の延期（`on hold`） | `github-operations.md` |
-| GitHub Actions の課金エラー、repo-status、新規リポジトリの作成、多数のリポジトリへの一括 PR | `github-rare.md` |
-| zsh の `cd`・`rm`・`cp`・`log` の挙動、iOS Simulator、Warp のラッパー由来のエラー | `cli-environments.md` |
-| Windows（Git Bash）・WSL・Windows ホストへの ssh、空の標準入力での `python -` | `windows-wsl.md` |
+| 開発作業の開始（Project Home の解決）、コーディングスタイル、git worktree の作成、App Store Connect の登録・提出準備 | `dev-workflow.md` |
+| PR のコンフリクト解消、マージ後のブランチ整理、Issue の作成（assignee・言語）、アカウント対応表、Issue の延期（`on hold`） | `github-operations.md` |
+| repo-status、新規リポジトリの作成（runner 登録を含む）、多数のリポジトリへの一括 PR | `github-rare.md` |
+| iOS Simulator（Device Hub）、zsh 組み込みの `log` | `cli-environments.md` |

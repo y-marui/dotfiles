@@ -92,6 +92,11 @@ if [[ -s "${ZDOTDIR:-$HOME}/.zprezto/init.zsh" ]]; then
   source "${ZDOTDIR:-$HOME}/.zprezto/init.zsh"
 fi
 
+# 標準出力が端末でない（AI のシェル等）ときは、確認待ちで止まる prezto の安全エイリアスを外す
+if [[ ! -t 1 ]]; then
+  unalias cp mv rm ln 2>/dev/null
+fi
+
 # --------------------------------------------------------
 # 5. zsh オプション
 # --------------------------------------------------------
@@ -372,12 +377,13 @@ function claude-perms() {
   command claude-perms "$@"
 }
 
-# cd 後に自動で ls
+# cd 後に自動で ls（端末のときだけ）
 # CLAUDE_PERMS_CD_CHECK が有効（claude-perms shell on）な間だけ、.claude/ がある
 # ディレクトリへ移動した場合に permissions の整理要否も通知する
 function cd() {
-  builtin cd "$@" && ls
+  builtin cd "$@"
   local cd_status=$?
+  (( cd_status == 0 )) && [[ -t 1 ]] && ls
   if [[ -n "${CLAUDE_PERMS_CD_CHECK:-}" && $cd_status -eq 0 && -d .claude ]] \
       && (( $+commands[claude-perms] )); then
     command claude-perms check .
