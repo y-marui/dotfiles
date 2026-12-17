@@ -44,8 +44,8 @@ description: CLI・コーディング作業の規約（commit・push の承認�
 
 | 作業 | 読む場所 |
 | --- | --- |
-| 開発作業の開始（Project Home の解決）、ドキュメントと TODO の記録先・公開リポジトリに載せない運用情報、コーディングスタイル、`run-quiet`、git worktree の作成、App Store Connect の登録・提出準備 | `dev-workflow.md` |
-| PR のコンフリクト解消、マージ後のブランチ整理、Issue の作成（assignee・言語）、自動レビュー対応、クローズ済み Issue、アカウント対応表、GitHub MCP の書き込み失敗、Issue の延期（`on hold`） | `github-operations.md` |
+| 開発作業の開始（Project Home の解決）、ドキュメントと TODO の記録先・公開リポジトリに載せない運用情報、コーディングスタイル、git worktree の作成、App Store Connect の登録・提出準備 | `dev-workflow.md` |
+| PR のコンフリクト解消、マージ後のブランチ整理、Issue の作成（assignee・言語）、アカウント対応表、GitHub MCP の書き込み失敗、Issue の延期（`on hold`） | `github-operations.md` |
 | GitHub Actions の課金エラー、repo-status、新規リポジトリの作成、多数のリポジトリへの一括 PR | `github-rare.md` |
-| zsh の `cd`・`rm`・`cp`・`log` の挙動、Mac/iOS ネイティブアプリ・Alfred Workflow の UI 検証、iOS Simulator、Warp のラッパー由来のエラー | `cli-environments.md` |
+| zsh の `cd`・`rm`・`cp`・`log` の挙動、iOS Simulator、Warp のラッパー由来のエラー | `cli-environments.md` |
 | Windows（Git Bash）・WSL・Windows ホストへの ssh、空の標準入力での `python -` | `windows-wsl.md` |

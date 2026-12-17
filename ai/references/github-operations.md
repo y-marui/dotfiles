@@ -1,5 +1,5 @@
 ---
-description: "GitHub 運用の手順。merge とブランチ整理、assignee、自動レビュー対応、Issue の言語、クローズ済み Issue、アカウント情報、MCP 書き込みの gh への切替、延期 Issue の on hold ラベル"
+description: "GitHub 運用の手順。merge とブランチ整理、assignee、Issue の言語、アカウント情報、MCP 書き込みの gh への切替、延期 Issue の on hold ラベル"
 ---
 # GitHub Operation Procedures
 
@@ -29,14 +29,6 @@ description: "GitHub 運用の手順。merge とブランチ整理、assignee、
   assignee 本人が作った PR は対象外。
   組織所有リポジトリでは Actions 変数 `AUTO_ASSIGN_USER=y-marui` が必要（未設定だと `repository_owner` が組織名になる）
 
-## Automated Review
-
-- PR レビューコメント（自動レビュー、人間のレビュアー問わず）に対応したら、修正やコメントでの回答が完了した時点で、
-  そのレビュースレッド（conversation）を resolve する。
-  却下した指摘（対応しない判断をしたもの）も、理由をコメントで返信したうえで resolve する
-- 自動レビューの指摘に対応して resolve したら、同じ PR で再度のレビュー依頼（`/codex:review` の再実行、`@copilot review` の再メンション等）はせずそのままマージしてよい。
-  レビュー→修正→再レビューを繰り返して待たない
-
 ## Issue Language for Self-Executed Work
 
 GitHub Issue の本文言語は、その Issue の残作業を誰が実行するかで決める。
@@ -45,14 +37,6 @@ GitHub Issue の本文言語は、その Issue の残作業を誰が実行する
 一方、実質的にユーザー自身が後で手を動かす TODO リスト（手動セットアップ手順、実機での検証、本人しか判断できない意思決定など）であれば、
 リポジトリの言語ポリシーに関わらず本文は日本語で書く（タイトルはどちらでもよい）。
 自分用のチェックリストは日本語の方が速く読めるため。
-
-## Closed Issues
-
-クローズ済みの GitHub Issue に、新しい問題点・調査結果・進捗を直接コメントとして書き込まない。
-話題が元の Issue と近く見える場合も同様。
-内容を書く先は新規 Issue とする。
-クローズ済みの Issue 側には、必要であればその新規 Issue へのリンクのみを残す（内容は書かない）。
-この方針はリポジトリを問わず適用する。
 
 ## Account Information
 

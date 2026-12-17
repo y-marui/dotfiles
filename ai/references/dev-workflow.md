@@ -1,5 +1,5 @@
 ---
-description: "開発作業の手順。Project Home、ドキュメント管理、コーディングスタイル、run-quiet、git worktree の置き場所、App Store Connect の登録"
+description: "開発作業の手順。Project Home、ドキュメント管理、コーディングスタイル、git worktree の置き場所、App Store Connect の登録"
 ---
 # Development Workflow Procedures
 
@@ -44,15 +44,6 @@ Git リポジトリで開発作業（調査・変更・Issue/PR 対応）を始�
   zsh / bash 両対応は必要な成果物だけに限定する
 - 依存関係は必要に応じて既存 lockfile に基づき同期・インストールする。
   バージョン更新（`uv sync --upgrade`、`npm update` 等）は、依頼された保守作業か、タスク遂行に更新が必要な具体的根拠がある場合に限定する
-
-## Concise Command Output
-
-ビルド・テスト・lint・pre-commit など出力が多いコマンドは、利用可能なら `run-quiet` でラップする。
-詳細ログや進捗が必要な場合、未導入の場合は直接実行してよい。終了コードと警告・エラーを確認する。
-`run-quiet` は成功時の出力を保存しないので、詳細確認が必要な処理は初回からログを残す。
-再実行が安全な検証コマンドに限り、診断情報が不足したら直接実行で再確認する。
-commit・push など副作用のある操作は、出力確認だけを目的に再実行しない。
-どの実行経路でもフック回避は禁止する。
 
 ## Worktree Location
 

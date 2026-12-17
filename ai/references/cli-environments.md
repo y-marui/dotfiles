@@ -1,24 +1,10 @@
 ---
-description: "CLI 作業の環境別手順。ネイティブアプリ検証、iOS Simulator、Warp ラッパー、zsh の対話プロンプトの注意点"
+description: "CLI 作業の環境別手順。iOS Simulator、Warp ラッパー、zsh の対話プロンプトの注意点"
 ---
 # CLI Environment Procedures
 
 `AI_CONTEXT_CLI.md` から、該当する作業時だけ参照する詳細手順。
 共通規約の安全制約と commit・push の承認条件は引き続き適用する。
-
-## Native App Verification
-
-Swift/SwiftUI など Mac/iOS ネイティブアプリの変更を検証する際は、iOS Simulator の
-操作ツールやスクリーンショットを使わない。ユーザー自身が実機・シミュレータで確認する。
-`swift build` / `swift test` / `xcodebuild` やコンパイル・自動テストでの検証は問題ない。
-UI 上の見た目確認が必要な場合は、その旨を伝えてユーザーに確認してもらう。
-
-Alfred Workflow（`.alfredworkflow`）など、ダブルクリックで開く形式のネイティブ
-macOS 成果物も同様に、実際の見た目・動作確認はユーザー自身が Alfred 上で行う。
-成果物をビルドした後、`open <file>.alfredworkflow` で OS 標準のインポート
-ダイアログを開くところまでは行ってよい（Finder でのダブルクリックと同義）。
-オープンな PR 上で反復開発している場合は同じブランチで修正し、承認済みの範囲で
-追いコミット・push と PR 本文更新を行う。再ビルド → `open` → ユーザーの再確認を繰り返す。
 
 ## iOS Simulator Moved to Device Hub
 
