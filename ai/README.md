@@ -11,8 +11,7 @@ MCP / plugin宣言と、各ツール固有設定の正本である。
 
 | ファイル | 読む条件 | 主な内容 |
 | --- | --- | --- |
-| [`AI_CONTEXT.md`](AI_CONTEXT.md) | 常時 | 対話・安全・文章・ツール選択の共通原則と Context Routing |
-| [`AI_CONTEXT_COMPUTER_USE.md`](AI_CONTEXT_COMPUTER_USE.md) | Computer Use でブラウザまたはネイティブアプリを操作するとき | サイト・アプリの許可範囲、操作、検証 |
+| [`AI_CONTEXT.md`](AI_CONTEXT.md) | 常時 | 優先順位・組織のAI利用・対話規則の共通原則と Context Routing |
 | [`AI_CONTEXT_CLI.md`](AI_CONTEXT_CLI.md) | CLI・Coding・リポジトリ・Git/GitHubを扱うとき | 開発、Git、GitHub、docs / Issue、検証、環境固有手順への導線 |
 
 `AI_CONTEXT.md` には、通常の会話を含むすべてのタスクで必要な原則だけを書く。
@@ -27,7 +26,8 @@ MCP / plugin宣言と、各ツール固有設定の正本である。
 
 補完規約の詳細手順は [`references/`](references/) に分離し、必要な節だけ読む。
 使う場面が限られる手順だけを移し、頻繁に必要な規則は補完規約の本文に残す。移した手順は、
-`AI_CONTEXT_CLI.md` 末尾の Detail References の表に「どの作業の前に、どの節を読むか」を載せる。
+`AI_CONTEXT_CLI.md` 末尾の Detail References の表（開発以外の手順は `AI_CONTEXT.md` の Context Routing）に
+「どの作業の前に、どの節を読むか」を載せる。
 
 ## Directory Responsibilities
 
@@ -82,7 +82,7 @@ skillは、ツール固有の機能や記法へ依存しない限り `skills/` �
 2. リンク先ではなく `ai/` の正本を編集する。
 3. 新しいリンク対象を追加する場合は、`scripts/_links.sh` と
    `scripts/_links.ps1` の両方、および関連ドキュメントを更新する。
-4. コンテキストの内容は常時必要か、Computer Use固有か、CLI / Coding固有かを分類する。
+4. コンテキストの内容は常時必要か、CLI / Coding固有かを分類する。
 5. skillは共有配置を既定とし、ツール固有配置にする根拠を確認する。
 6. private dataや実行時状態が公開差分へ含まれていないことを確認する。
 7. `make links`、`make check`、変更に応じて `make check-skills` を実行する。

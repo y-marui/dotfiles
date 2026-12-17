@@ -1,5 +1,5 @@
 ---
-description: "GitHub 運用の手順。merge とブランチ整理、assignee、自動レビュー対応、Issue の言語、クローズ済み Issue、アカウント情報"
+description: "GitHub 運用の手順。merge とブランチ整理、assignee、Issue の言語、アカウント情報、延期 Issue の on hold ラベル"
 ---
 # GitHub Operation Procedures
 
@@ -25,22 +25,6 @@ description: "GitHub 運用の手順。merge とブランチ整理、assignee、
 - `y-marui/*` および `fukami-lab-sot/*` リポジトリで Issue を作成する場合は、見逃し防止のため assignee に `y-marui` を設定する。
   AI が直接操作する場合も、自動化コマンド経由の場合も同様
 - 自分（`y-marui`）が作成する PR は、作成者として GitHub 上で追えるため assignee を付けない
-- Dependabot 等の bot や他者が作る PR は、各リポジトリの `auto-assign-self.yml`（`pull_request_target`）が assign する。
-  assignee 本人が作った PR は対象外。
-  組織所有リポジトリでは Actions 変数 `AUTO_ASSIGN_USER=y-marui` が必要（未設定だと `repository_owner` が組織名になる）
-
-## Automated Review
-
-- Codex のレビューは、PR コメント `@codex review` ではなく、公式プラグイン `codex@openai-codex` の
-  `/codex:review --base <base>`（ローカル差分。`--base` を付け、作業ツリーの未 commit 変更に左右されないようにする。push 前に実行可）で受ける。
-  各リポジトリの規則（`AI_CONTEXT.md` の AI Tool Assignments）に従う。GitHub Copilot は `@copilot review`
-- 自動レビュー（Copilot 等）の指摘は無条件に正しいものとして受け入れない。
-  各指摘を自分で検証し、妥当と判断したものだけ修正する
-- PR レビューコメント（自動レビュー、人間のレビュアー問わず）に対応したら、修正やコメントでの回答が完了した時点で、
-  そのレビュースレッド（conversation）を resolve する。
-  却下した指摘（対応しない判断をしたもの）も、理由をコメントで返信したうえで resolve する
-- 自動レビューの指摘に対応して resolve したら、同じ PR で再度のレビュー依頼（`/codex:review` の再実行、`@copilot review` の再メンション等）はせずそのままマージしてよい。
-  レビュー→修正→再レビューを繰り返して待たない
 
 ## Issue Language for Self-Executed Work
 
@@ -51,16 +35,14 @@ GitHub Issue の本文言語は、その Issue の残作業を誰が実行する
 リポジトリの言語ポリシーに関わらず本文は日本語で書く（タイトルはどちらでもよい）。
 自分用のチェックリストは日本語の方が速く読めるため。
 
-## Closed Issues
-
-クローズ済みの GitHub Issue に、新しい問題点・調査結果・進捗を直接コメントとして書き込まない。
-話題が元の Issue と近く見える場合も同様。
-内容を書く先は新規 Issue とする。
-クローズ済みの Issue 側には、必要であればその新規 Issue へのリンクのみを残す（内容は書かない）。
-この方針はリポジトリを問わず適用する。
-
 ## Account Information
 
 GitHub / BMC アカウントの対応表: `~/.identity/accounts.yaml`（dotfiles-private で管理）。
 プロジェクトの GitHub オーナーを確認し、対応する `github` / `bmc` の値を使用する。
 `make private` を実行済みであればファイルが存在する。
+
+## The on hold label for postponed issues
+
+前提条件が整うまで延期・凍結する Issue には、`on hold` ラベルを付ける（`y-marui/*` 管理下のリポジトリ共通）。
+ラベルがなければ作成する（色 `C5DEF5`、説明 `Postponed until a precondition is met`）。
+延期の理由と再開の条件は Issue にコメントで残す

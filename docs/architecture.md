@@ -6,6 +6,12 @@ description: "dotfiles のモジュール構成、エントリポイント、デ
 ## Overview
 macOS・Raspberry Pi・Windows の開発環境設定をシンボリックリンクで一元管理する dotfiles。`make install`（Unix）/ `mingw32-make install`（Windows）が `scripts/*.sh` または `scripts/*.ps1` を呼び分け、公開設定と `dotfiles-private/links.conf` の非公開設定を展開する。
 
+## Environment
+- OS: macOS（メイン）、Raspberry Pi OS（Linux / サブ）、Windows（サブ）。Mac は複数台で、ホスト名で差分を管理する
+- Shell: zsh（zprezto + Powerlevel10k、macOS / Raspberry Pi）、bash（副）、PowerShell（Oh My Posh、Windows のみ。Windows で zsh は使わない）
+- Terminal: iTerm2（macOS）、Windows Terminal（Windows）。マルチプレクサは Zellij（全プラットフォーム共通）
+- Version managers: pyenv, rbenv, nodebrew。Editor: Vim, VSCode
+
 ## Entry Points
 - `Makefile` — `install` / `links` / `check` / `uninstall` / `init` / `private-scaffold` / `private-validate` タスクの統一インターフェース（`$(OS)` で OS 別スクリプトへ分岐）
 - `bin/unix/dots` / `bin/windows/dots.ps1` — 日常運用コマンド（`status` / `update` / `brew` / `claude` / `codex` / `check` 等のサブコマンド群）

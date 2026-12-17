@@ -10,7 +10,6 @@ description: Claude Code・Codex・GitHub Copilot CLI の管理ファイル、do
 常時読むグローバル共通指示は [`ai/AI_CONTEXT.md`](../ai/AI_CONTEXT.md)
 （→ `~/.ai/AI_CONTEXT.md`）に集約し、各エージェントのグローバル設定ファイルから
 インポートまたは直接リンクしている。同ファイルの Context Routing に従い、
-Computer Use は [`ai/AI_CONTEXT_COMPUTER_USE.md`](../ai/AI_CONTEXT_COMPUTER_USE.md)、
 CLI・Coding・リポジトリ・Git/GitHub の作業は
 [`ai/AI_CONTEXT_CLI.md`](../ai/AI_CONTEXT_CLI.md) を必要時だけ読む。
 使う場面が限られる環境固有の詳細は [`ai/references/`](../ai/references/) に分けてあり、
@@ -22,7 +21,6 @@ CLI・Coding・リポジトリ・Git/GitHub の作業は
 | ファイル | リンク先 | 説明 |
 |---------|---------|------|
 | [`ai/AI_CONTEXT.md`](../ai/AI_CONTEXT.md) | `~/.ai/AI_CONTEXT.md` | 全エージェント共通グローバル指示 |
-| [`ai/AI_CONTEXT_COMPUTER_USE.md`](../ai/AI_CONTEXT_COMPUTER_USE.md) | `~/.ai/AI_CONTEXT_COMPUTER_USE.md` | Computer Use固有の許可・操作ルール |
 | [`ai/AI_CONTEXT_CLI.md`](../ai/AI_CONTEXT_CLI.md) | `~/.ai/AI_CONTEXT_CLI.md` | CLI・Coding・リポジトリ・Git/GitHub固有の作業ルール |
 | [`ai/claude/settings.json`](../ai/claude/settings.json) | `~/.claude/settings.json` | ツール許可・拒否（`permissions.deny`）・フック・`cleanupPeriodDays`（90日） |
 | [`ai/claude/CLAUDE.md`](../ai/claude/CLAUDE.md) | `~/.claude/CLAUDE.md` | 共通contextをインポート（補完規約はContext Routingで参照） |
