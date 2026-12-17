@@ -94,6 +94,7 @@ EXCEPTIONS=(
   "scripts/test-my-hosts.sh:macOS実行元専用（bin/unix/my-hostsはWindows版を作らない）"
   "scripts/test-ghq-keep-up-to-date.sh:TODO: ghq/keep-up-to-date.ps1向けのPowerShell回帰テストは、pwsh実行環境で動作確認できるようになってから追加する"
   "scripts/run_quiet_hook.sh:Claude Codeフックはbash経由で実行される前提のためOS問わず動作"
+  "scripts/test-git-lfs-hooks.sh:git/hooks（POSIX sh）の回帰テスト。フックはgit-bash経由で全OS共通実行のためテストも共通"
   "scripts/test-run-quiet-hook.sh:run_quiet_hook.shの回帰テスト。フック本体と同じくbash経由で全OS共通実行"
   "scripts/test-measure-doc-size.sh:measure-doc-size.pyはPython標準ライブラリのみで全OS共通実行のため、bash経由の回帰テストも共通"
   "scripts/test-doc-lint.sh:doc-lint.pyはPython標準ライブラリのみで、グローバルフック（bash）から全OS共通に実行するため回帰テストも共通"
