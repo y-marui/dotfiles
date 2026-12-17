@@ -35,7 +35,7 @@ Git repositoryで`obsidian-project-home`が使える場合（`sub`を除く）�
 ## Step 3: Apply updates with the right permission level
 
 - プロジェクトdocsの編集は通常の編集操作として行う。
-- `~/.ai/AI_CONTEXT.md` / `AI_CONTEXT_COMPUTER_USE.md` / `AI_CONTEXT_CLI.md`・skill本体など、dotfiles管理下のファイルの編集は通常の編集操作として行う。このセッションで変更した場合は、vaultと同様にStep 4（Ship）の範囲でcommit・pushする（作業対象リポジトリだけに限らず、このセッションで変更した関連リポジトリすべてが対象）。
+- `~/.ai/AI_CONTEXT.md` / `AI_CONTEXT_CLI.md`・skill本体など、dotfiles管理下のファイルの編集は通常の編集操作として行う。このセッションで変更した場合は、vaultと同様にStep 4（Ship）の範囲でcommit・pushする（作業対象リポジトリだけに限らず、このセッションで変更した関連リポジトリすべてが対象）。
 - このセッションの未完了事項のGitHub Issue新規作成・更新は、このskillの呼び出しを承認として行う（重複を`search_issues`で確認し、`y-marui/*`・`fukami-lab-sot/*`はassigneeに`y-marui`を設定する）。このセッションと無関係なIssueの更新や、対象プロジェクト側のcommit・push・PR・mergeはStep 4の範囲だけ行う。
 - Project Home（Obsidian vault内のファイル）の編集は通常の編集操作として行う（`sub`は編集しない）。そのvaultリポジトリのcommit・pushも、このskillの呼び出しを承認として行う。更新・新規作成したProject Homeのファイルだけを明示してstageし、メッセージはvaultの`git log`の直近の形式に合わせる。今回のセッション以外の未コミット変更が混ざる、またはリモートとdivergしている場合は、vaultだけ止めて報告する。
 - 今回の作業の一時的な状態や進行中のタスク詳細はmemoryに書かない。
