@@ -5,9 +5,7 @@ description: "ブラウザやネイティブアプリを Computer Use で操作�
 
 ## Scope
 
-`AI_CONTEXT.md` を先に読み、ブラウザまたはネイティブアプリを Computer Use で操作する場合は
-このファイルを全文読む。CLI・Coding・リポジトリ・Git/GitHub の作業も伴う場合は
-`AI_CONTEXT_CLI.md` も読む。
+読む条件は `AI_CONTEXT.md` の Context Routing に従う。
 矛盾時は共通規約と、実行環境が定める確認・安全規則を優先する。
 
 ## Explicit Site and App Authorization

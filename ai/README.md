@@ -11,7 +11,7 @@ MCP / plugin宣言と、各ツール固有設定の正本である。
 
 | ファイル | 読む条件 | 主な内容 |
 | --- | --- | --- |
-| [`AI_CONTEXT.md`](AI_CONTEXT.md) | 常時 | 対話・安全・文章・ツール選択の共通原則と Context Routing |
+| [`AI_CONTEXT.md`](AI_CONTEXT.md) | 常時 | 安全・言語・文体・ツール選択の共通原則と Context Routing |
 | [`AI_CONTEXT_COMPUTER_USE.md`](AI_CONTEXT_COMPUTER_USE.md) | Computer Use でブラウザまたはネイティブアプリを操作するとき | サイト・アプリの許可範囲、操作、検証 |
 | [`AI_CONTEXT_CLI.md`](AI_CONTEXT_CLI.md) | CLI・Coding・リポジトリ・Git/GitHubを扱うとき | 開発、Git、GitHub、docs / Issue、検証、環境固有手順への導線 |
 
@@ -27,7 +27,8 @@ MCP / plugin宣言と、各ツール固有設定の正本である。
 
 補完規約の詳細手順は [`references/`](references/) に分離し、必要な節だけ読む。
 使う場面が限られる手順だけを移し、頻繁に必要な規則は補完規約の本文に残す。移した手順は、
-`AI_CONTEXT_CLI.md` 末尾の Detail References の表に「どの作業の前に、どの節を読むか」を載せる。
+`AI_CONTEXT_CLI.md` 末尾の Detail References の表（開発以外の手順は `AI_CONTEXT.md` の Context Routing）に
+「どの作業の前に、どの節を読むか」を載せる。
 
 ## Directory Responsibilities
 

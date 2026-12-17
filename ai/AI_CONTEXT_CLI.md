@@ -6,12 +6,9 @@ description: CLI・コーディング作業の規約（安全、commit・push �
 
 ## Scope
 
-`AI_CONTEXT.md` を先に読み、次のいずれかを行う場合にこのファイルを全文読む。
-ターミナル・シェルの使用、コードや管理対象ファイルの作成・変更、Git リポジトリや GitHub の Issue・PR・Actions の操作、build・test・lint・依存関係・ツール設定、その他の開発作業。
-
-コマンド出力・シェルの規約は、プロジェクトレスの調査や個人ファイル操作を含むすべてのターミナル操作に適用する。
+読む条件は `AI_CONTEXT.md` の Context Routing に従う。
+コマンド出力・シェルの規約は、プロジェクトに属さない調査や個人ファイル操作を含むすべてのターミナル操作に適用する。
 Git・GitHub・コーディングの規約は該当する作業にだけ適用する。
-通常の会話、説明、文章作成、開発に関係しない調査には適用しない。
 矛盾時は `AI_CONTEXT.md` を優先する。
 
 ## Safety for Coding and Repositories
