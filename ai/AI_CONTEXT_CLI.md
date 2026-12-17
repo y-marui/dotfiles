@@ -28,8 +28,7 @@ Git・GitHub・コーディングの規約は該当する作業にだけ適用�
 
 詳細は下表の `github-operations.md` と `github-pr-operations.md` を、該当する作業の前に読む。
 
-- PR・Issue の操作は GitHub MCP を優先し、不可なら `gh` CLI を使う。
-  Web UI から直接作成・更新・マージしない。
+- PR・Issue は Web UI から直接作成・更新・マージしない。
   書き込み系ツールが対話フォームを表示するだけで実行されない場合は `gh` に切り替える（詳細は下表）
 - マージは merge commit を標準とし、squash・rebase は明示された場合のみ。
   `git subtree pull --squash` を含む更新 PR（`update-charter` 等）は、`git-subtree-split` の記録が
