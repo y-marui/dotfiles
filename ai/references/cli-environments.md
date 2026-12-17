@@ -1,5 +1,5 @@
 ---
-description: "CLI 作業の環境別手順。ネイティブアプリ検証、iOS Simulator、Warp ラッパー、zsh の noclobber・対話プロンプトの注意点"
+description: "CLI 作業の環境別手順。ネイティブアプリ検証、iOS Simulator、Warp ラッパー、zsh の対話プロンプトの注意点"
 ---
 # CLI Environment Procedures
 
@@ -30,15 +30,6 @@ Warp ターミナルで `ssh`・`make`・`diff` 等のラッパー由来のエ�
 （例: `(eval):1: make: function definition file not found`）が発生した場合は、
 `command ssh ...` / `command make ...` / `command diff ...` で回避する。
 対象が安全ガードを持つ関数の場合は、その制約を維持できることを確認する。
-
-## zsh Overwrite and noclobber
-
-この環境の zsh は `noclobber` が有効で、`cat > file` や `echo > file` は既存ファイルの上書きに失敗する。
-`>>` で存在しないファイルを新規作成する場合も失敗する。
-ログ用ファイルへの `2>> log` や `2> log` のリダイレクトが失敗すると、コマンド自体が実行されず、ループが何もせずに終わることがある。
-ログは先に `: >| file` で作ってから使う。
-既存ファイルの更新は Write/Edit ツールで行い、シェルでは `>|` を使う。
-失敗した heredoc 書き込みは、その後の処理が古い内容のまま進みやすいため、書き込み後に内容を確認する。
 
 ## zsh Interactive Prompts and Auto-ls
 

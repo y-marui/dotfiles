@@ -6,10 +6,7 @@ description: CLI・コーディング作業の規約（commit・push の承認�
 
 ## Scope
 
-読む条件は `AI_CONTEXT.md` の Context Routing に従う。
-コマンド出力・シェルの規約は、プロジェクトに属さない調査や個人ファイル操作を含むすべてのターミナル操作に適用する。
-Git・GitHub・コーディングの規約は該当する作業にだけ適用する。
-矛盾時は `AI_CONTEXT.md` を優先する。
+読む条件は `AI_CONTEXT.md` の Context Routing に従う。矛盾時は `AI_CONTEXT.md` を優先する。
 
 ## Commit and Push
 
@@ -26,7 +23,7 @@ Git・GitHub・コーディングの規約は該当する作業にだけ適用�
 
 ## GitHub
 
-詳細は下表の `github-operations.md` と `github-pr-operations.md` を、該当する作業の前に読む。
+詳細は下表の `github-operations.md` を、該当する作業の前に読む。
 
 - PR・Issue は Web UI から直接作成・更新・マージしない。
   書き込み系ツールが対話フォームを表示するだけで実行されない場合は `gh` に切り替える（詳細は下表）
@@ -43,25 +40,12 @@ Git・GitHub・コーディングの規約は該当する作業にだけ適用�
 ## Detail References
 
 使う場面が限られる手順は `references/` に置く。
-次の作業の前に、該当する節だけ全文読む。
+次の作業の前に、該当するファイルを全文読む。
 
 | 作業 | 読む場所 |
 | --- | --- |
-| 開発作業の開始（Project Home の解決）、ドキュメントと TODO の記録先・公開リポジトリに載せない運用情報、コーディングスタイル（Python のバージョン基準・`$HOME`・依存更新）、`run-quiet` | `dev-workflow.md` |
-| PR のコンフリクト解消、マージ後のブランチ整理、Issue の作成（assignee・言語）、自動レビュー対応、クローズ済み Issue、アカウント対応表 | `github-operations.md` |
-| GitHub MCP の書き込みがフォーム表示だけで実行されない、Issue の延期（`on hold`） | `github-pr-operations.md` |
-| git worktree の作成 | `workspace-and-mcp.md` |
-| zsh の `noclobber`（上書きリダイレクト） | `cli-environments.md` の `#zsh-overwrite-and-noclobber` |
-| zsh の `cd`・`rm`・`cp`・`log` の挙動 | `cli-environments.md` の `#zsh-interactive-prompts-and-auto-ls` |
-| Mac/iOS ネイティブアプリ・Alfred Workflow の UI 検証（ユーザーが行う） | `cli-environments.md` の `#native-app-verification` |
-| iOS Simulator の操作・確認 | `cli-environments.md` の `#ios-simulator-moved-to-device-hub` |
-| Warp のラッパー由来のコマンド実行エラー | `cli-environments.md` の `#warp-command-wrappers` |
+| 開発作業の開始（Project Home の解決）、ドキュメントと TODO の記録先・公開リポジトリに載せない運用情報、コーディングスタイル、`run-quiet`、git worktree の作成、App Store Connect の登録・提出準備 | `dev-workflow.md` |
+| PR のコンフリクト解消、マージ後のブランチ整理、Issue の作成（assignee・言語）、自動レビュー対応、クローズ済み Issue、アカウント対応表、GitHub MCP の書き込み失敗、Issue の延期（`on hold`） | `github-operations.md` |
+| GitHub Actions の課金エラー、repo-status、新規リポジトリの作成、多数のリポジトリへの一括 PR | `github-rare.md` |
+| zsh の `cd`・`rm`・`cp`・`log` の挙動、Mac/iOS ネイティブアプリ・Alfred Workflow の UI 検証、iOS Simulator、Warp のラッパー由来のエラー | `cli-environments.md` |
 | Windows（Git Bash）・WSL・Windows ホストへの ssh、空の標準入力での `python -` | `windows-wsl.md` |
-| App Store Connect の登録・提出準備 | `app-store-connect.md` |
-| GitHub Actions の課金エラー | `github-rare.md` の `#actions-billing-errors` |
-| repo-status の再生成・更新 | `github-rare.md` の `#repo-status` |
-| 新規リポジトリの作成（public/private・テンプレート） | `github-rare.md` の `#new-repository-creation` |
-| 多数のリポジトリへ同じ PR を一括で出す（ready 化を数個ずつずらす） | `github-rare.md` の `#bulk-pr-ready-conflicts` |
-
-このファイルがシンボリックリンク経由の場合は、リンクの実体である `AI_CONTEXT_CLI.md` のディレクトリを基準に `references/` を解決する。
-参照先を読めない場合は、その制約を報告し、未確認の手順を推測して実行しない。

@@ -1,5 +1,5 @@
 ---
-description: "開発作業の手順。Project Home、ドキュメント管理、コーディングスタイル、run-quiet"
+description: "開発作業の手順。Project Home、ドキュメント管理、コーディングスタイル、run-quiet、git worktree の置き場所、App Store Connect の登録"
 ---
 # Development Workflow Procedures
 
@@ -48,11 +48,27 @@ Git リポジトリで開発作業（調査・変更・Issue/PR 対応）を始�
 ## Concise Command Output
 
 ビルド・テスト・lint・pre-commit など出力が多いコマンドは、利用可能なら `run-quiet` でラップする。
-未導入の場合、親シェルの関数に依存する場合、詳細ログや進捗表示が必要な場合は直接実行してよい。
-終了コードと、表示された警告・エラーを確認する。
-`run-quiet` は成功時の通常出力を保存せず、警告の抜粋もすべての書式を拾うとは限らない。
-詳細確認が必要な処理は初回からログを残す。
+詳細ログや進捗が必要な場合、未導入の場合は直接実行してよい。終了コードと警告・エラーを確認する。
+`run-quiet` は成功時の出力を保存しないので、詳細確認が必要な処理は初回からログを残す。
 再実行が安全な検証コマンドに限り、診断情報が不足したら直接実行で再確認する。
-commit・push など副作用のある操作は出力確認だけを目的に再実行しない。
-特にシェル関数の Git ガードに依存する場合、外部スクリプトの `run-quiet` を通さず実行する。
-どの実行経路でもフック回避禁止は維持する。
+commit・push など副作用のある操作は、出力確認だけを目的に再実行しない。
+どの実行経路でもフック回避は禁止する。
+
+## Worktree Location
+
+git worktree を ghq のルート（`ghq root`、通常は `~/src`）の配下に作らない。
+ghq は `.git` がファイルの worktree もリポジトリとして列挙するため、親リポジトリと別に数えられ、`ghq status` に二重に出る。
+
+- 置き場所は `~/worktrees/<repo>/<branch のスラッグ>`（ghq の外。`/` は `-` に置き換える）。
+  例: `git worktree add -b fix/foo ~/worktrees/dotfiles/fix-foo origin/main`
+- セッションだけで使う使い捨ての worktree は、スクラッチパッドに置いてもよい
+- アプリが自動で作る worktree も、ghq 配下に作られる設定なら置き場所を変える
+- 作業が済んだら、統合済みのものから `git worktree remove` で取り除く（dirty なら残す）
+
+## App Store Connect Registration
+
+新しいアプリの登録や、バージョンの提出準備で App Store Connect に入力するときは、
+`~/.identity/app-store-connect.yaml`（dotfiles-private で管理）の値を使う。App Review の連絡先、
+サポート窓口、著作権の表記、サポート・プライバシーポリシー URL の規則が入っている。
+値は個人情報なので、ユーザーが依頼した App Store Connect の入力以外に使わず、チャットや
+リポジトリに複写しない。ファイルがない、または値が足りない場合は、推測せずユーザーに確認する。

@@ -11,7 +11,7 @@ MCP / plugin宣言と、各ツール固有設定の正本である。
 
 | ファイル | 読む条件 | 主な内容 |
 | --- | --- | --- |
-| [`AI_CONTEXT.md`](AI_CONTEXT.md) | 常時 | 安全・文体・ツール選択の共通原則と Context Routing |
+| [`AI_CONTEXT.md`](AI_CONTEXT.md) | 常時 | 優先順位・組織のAI利用・対話規則の共通原則と Context Routing |
 | [`AI_CONTEXT_CLI.md`](AI_CONTEXT_CLI.md) | CLI・Coding・リポジトリ・Git/GitHubを扱うとき | 開発、Git、GitHub、docs / Issue、検証、環境固有手順への導線 |
 
 `AI_CONTEXT.md` には、通常の会話を含むすべてのタスクで必要な原則だけを書く。

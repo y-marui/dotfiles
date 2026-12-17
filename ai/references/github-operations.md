@@ -1,5 +1,5 @@
 ---
-description: "GitHub 運用の手順。merge とブランチ整理、assignee、自動レビュー対応、Issue の言語、クローズ済み Issue、アカウント情報"
+description: "GitHub 運用の手順。merge とブランチ整理、assignee、自動レビュー対応、Issue の言語、クローズ済み Issue、アカウント情報、MCP 書き込みの gh への切替、延期 Issue の on hold ラベル"
 ---
 # GitHub Operation Procedures
 
@@ -59,3 +59,16 @@ GitHub Issue の本文言語は、その Issue の残作業を誰が実行する
 GitHub / BMC アカウントの対応表: `~/.identity/accounts.yaml`（dotfiles-private で管理）。
 プロジェクトの GitHub オーナーを確認し、対応する `github` / `bmc` の値を使用する。
 `make private` を実行済みであればファイルが存在する。
+
+## When GitHub MCP write tools do not execute
+
+GitHub MCP の `create_pull_request` 等、書き込み系ツールが対話フォームを表示するだけで
+実行されない環境（Claude Code デスクトップアプリの Code タブ等）がある。
+フォームが表示されたが実行結果が返らない・ユーザーから見えないと言われた場合は、
+そのツール呼び出しを繰り返さず `gh` CLI に切り替える
+
+## The on hold label for postponed issues
+
+前提条件が整うまで延期・凍結する Issue には、`on hold` ラベルを付ける（`y-marui/*` 管理下のリポジトリ共通）。
+ラベルがなければ作成する（色 `C5DEF5`、説明 `Postponed until a precondition is met`）。
+延期の理由と再開の条件は Issue にコメントで残す
