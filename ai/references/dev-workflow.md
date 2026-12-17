@@ -1,5 +1,5 @@
 ---
-description: "開発作業の手順。Project Home、作業前の fetch、ドキュメント管理、コーディングスタイル、run-quiet"
+description: "開発作業の手順。Project Home、ドキュメント管理、コーディングスタイル、run-quiet"
 ---
 # Development Workflow Procedures
 
@@ -22,12 +22,6 @@ Git リポジトリで開発作業（調査・変更・Issue/PR 対応）を始�
 - 読み取りだけで、vault の変更や commit は伴わない。
   ユーザーの依頼と無関係な Project を読み込まない（解決できた対象リポジトリのものだけ）
 
-## Fetch Before Starting Work
-
-`git fetch` はワーキングツリーを変更しない読み取り専用操作なので、dirty な状態でも常時実行できる。
-ローカルが古いベースのままコミットすると、後から origin と diverge して余計なマージ作業が発生する。
-取り込んだ結果を `git pull` や `git merge` で反映するかどうかは、ワーキングツリーを変更する操作なので、clean かつユーザーの変更を壊さないことを確認してから行う。
-
 ## Documentation and Task Management
 
 - 完成後も参照する設計判断、仕様、運用手順、確認方法、復旧・rollback、長期間有効な制約は、リポジトリの `docs/`、README、AI_CONTEXT 等の恒久ドキュメントに記録する
@@ -43,9 +37,6 @@ Git リポジトリで開発作業（調査・変更・Issue/PR 対応）を始�
 
 ## Coding Style
 
-- シェルスクリプト: 対応するシェルでは ShellCheck 準拠。
-  `set -euo pipefail` を基本とし、指定シェルが未対応のオプションは使わない
-- Swift: SwiftLint 準拠
 - Python: ruff / black 準拠。
   新規プロジェクトの最低サポートバージョンは 3.11 以上を基準とする（3.11 の EOL は 2027-10-24。近づいたら基準の引き上げを検討する）
 - ハードコードされたパスを避ける（`$HOME` を使う）

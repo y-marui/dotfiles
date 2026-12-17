@@ -1,5 +1,5 @@
 ---
-description: "CLI 作業の環境別手順。ネイティブアプリ検証、iOS Simulator、Warp ラッパー、zsh の単語分割・noclobber・対話プロンプトの注意点"
+description: "CLI 作業の環境別手順。ネイティブアプリ検証、iOS Simulator、Warp ラッパー、zsh の noclobber・対話プロンプトの注意点"
 ---
 # CLI Environment Procedures
 
@@ -30,14 +30,6 @@ Warp ターミナルで `ssh`・`make`・`diff` 等のラッパー由来のエ�
 （例: `(eval):1: make: function definition file not found`）が発生した場合は、
 `command ssh ...` / `command make ...` / `command diff ...` で回避する。
 対象が安全ガードを持つ関数の場合は、その制約を維持できることを確認する。
-
-## Zsh Word Splitting
-
-zsh は既定で `sh_word_split` が無効なため、bash と異なりクォートなしの変数展開
-（`for d in $repos; do ...`）はスペース区切りで単語分割されない。
-`repos="a b c"` としても、変数全体が1つの値として渡り、ループは1回しか回らない。
-複数の値は `for d in a b c; do ...` のようなリテラルか、
-配列（`repos=(a b c); for d in "${repos[@]}"; do ...`）を使う。
 
 ## zsh Overwrite and noclobber
 

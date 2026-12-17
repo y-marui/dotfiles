@@ -31,11 +31,6 @@ description: "GitHub 運用の手順。merge とブランチ整理、assignee、
 
 ## Automated Review
 
-- Codex のレビューは、PR コメント `@codex review` ではなく、公式プラグイン `codex@openai-codex` の
-  `/codex:review --base <base>`（ローカル差分。`--base` を付け、作業ツリーの未 commit 変更に左右されないようにする。push 前に実行可）で受ける。
-  各リポジトリの規則（`AI_CONTEXT.md` の AI Tool Assignments）に従う。GitHub Copilot は `@copilot review`
-- 自動レビュー（Copilot 等）の指摘は無条件に正しいものとして受け入れない。
-  各指摘を自分で検証し、妥当と判断したものだけ修正する
 - PR レビューコメント（自動レビュー、人間のレビュアー問わず）に対応したら、修正やコメントでの回答が完了した時点で、
   そのレビュースレッド（conversation）を resolve する。
   却下した指摘（対応しない判断をしたもの）も、理由をコメントで返信したうえで resolve する

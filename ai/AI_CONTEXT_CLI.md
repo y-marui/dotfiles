@@ -47,25 +47,21 @@ Git・GitHub・コーディングの規約は該当する作業にだけ適用�
 
 | 作業 | 読む場所 |
 | --- | --- |
-| 開発作業の開始（Project Home の解決、fetch）、ドキュメントと TODO の記録先・公開リポジトリに載せない運用情報、コーディングスタイル（ShellCheck・SwiftLint・ruff / black・`$HOME`・依存更新）、`run-quiet` | `dev-workflow.md` |
+| 開発作業の開始（Project Home の解決）、ドキュメントと TODO の記録先・公開リポジトリに載せない運用情報、コーディングスタイル（Python のバージョン基準・`$HOME`・依存更新）、`run-quiet` | `dev-workflow.md` |
 | PR のコンフリクト解消、マージ後のブランチ整理、Issue の作成（assignee・言語）、自動レビュー対応、クローズ済み Issue、アカウント対応表 | `github-operations.md` |
-| GitHub MCP の書き込みがフォーム表示だけで実行されない、複数 PR の連続マージ、Issue の延期（`on hold`） | `github-pr-operations.md` |
-| 大規模な開発の開始、別リポジトリの大規模な作業、git worktree の作成、MCP・ツール連携の登録 | `workspace-and-mcp.md` |
+| GitHub MCP の書き込みがフォーム表示だけで実行されない、Issue の延期（`on hold`） | `github-pr-operations.md` |
+| git worktree の作成 | `workspace-and-mcp.md` |
 | zsh の `noclobber`（上書きリダイレクト） | `cli-environments.md` の `#zsh-overwrite-and-noclobber` |
 | zsh の `cd`・`rm`・`cp`・`log` の挙動 | `cli-environments.md` の `#zsh-interactive-prompts-and-auto-ls` |
-| zsh で複数値を反復する（暗黙分割に頼らず配列かリテラル） | `cli-environments.md` の `#zsh-word-splitting` |
 | Mac/iOS ネイティブアプリ・Alfred Workflow の UI 検証（ユーザーが行う） | `cli-environments.md` の `#native-app-verification` |
 | iOS Simulator の操作・確認 | `cli-environments.md` の `#ios-simulator-moved-to-device-hub` |
 | Warp のラッパー由来のコマンド実行エラー | `cli-environments.md` の `#warp-command-wrappers` |
 | Windows（Git Bash）・WSL・Windows ホストへの ssh、空の標準入力での `python -` | `windows-wsl.md` |
 | App Store Connect の登録・提出準備 | `app-store-connect.md` |
-| SSH Host エイリアスのリモートで `gh` が default remote エラー | `github-rare.md` の `#gh-default-repository-with-ssh-host-alias` |
-| Copilot の PR レビュー依頼 | `github-rare.md` の `#copilot-review-latency` |
 | GitHub Actions の課金エラー | `github-rare.md` の `#actions-billing-errors` |
 | repo-status の再生成・更新 | `github-rare.md` の `#repo-status` |
 | 新規リポジトリの作成（public/private・テンプレート） | `github-rare.md` の `#new-repository-creation` |
 | 多数のリポジトリへ同じ PR を一括で出す（ready 化を数個ずつずらす） | `github-rare.md` の `#bulk-pr-ready-conflicts` |
-| 規約レビュー、dev-charter の引用元の変更把握 | `github-rare.md` の `#documentation-section-and-dev-charter` |
 
 このファイルがシンボリックリンク経由の場合は、リンクの実体である `AI_CONTEXT_CLI.md` のディレクトリを基準に `references/` を解決する。
 参照先を読めない場合は、その制約を報告し、未確認の手順を推測して実行しない。

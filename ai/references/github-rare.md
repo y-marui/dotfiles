@@ -1,20 +1,10 @@
 ---
-description: "GitHub の使用頻度が低い手順。SSH ホストエイリアスでの gh、Copilot レビューの遅延、Actions 課金エラー、repo-status、新規リポジトリ作成、一括 PR"
+description: "GitHub の使用頻度が低い手順。Actions 課金エラー、repo-status、新規リポジトリ作成、一括 PR"
 ---
 # GitHub Rare Procedures
 
 `AI_CONTEXT_CLI.md` から、該当する作業時だけ参照する詳細手順。
 共通規約の安全制約と commit・push の承認条件は引き続き適用する。
-
-## gh Default Repository with SSH Host Alias
-
-- リモートが `github-public:owner/repo` のような SSH Host エイリアス形式の場合、ユーザーの対話シェルの `gh`
-  は `gh pr merge` 等で「No default remote repository has been set」を出すことがある
-  （リポジトリ直下でも発生し得る）。`gh repo set-default owner/repo` の実行を案内する
-
-## Copilot Review Latency
-
-- GitHub Copilot の PR レビューをリクエストした場合、結果はインクリメンタルに表示されず完了時に一括で反映される。数分待たずに「反映されない＝利用不可」と結論づけない（間隔を空けてポーリングする）
 
 ## Actions Billing Errors
 
@@ -72,15 +62,3 @@ description: "GitHub の使用頻度が低い手順。SSH ホストエイリア�
 - 多数のリポジトリへ同じ PR を一括で出す場合、ready 化を一斉に行わない。self-hosted runner の
   共有キャッシュ（`/runner/.cache/pre-commit`）で競合し、pre-commit が `Text file busy` 等で
   失敗する（37 PR 中 11 件で発生。1 つずつ再実行すると通る）。数個ずつ時間をずらして ready にする
-
-## Documentation Section and dev-charter
-
-この節は `y-marui/dev-charter` の
-[`DOCS_STRUCTURE.md`](https://github.com/y-marui/dev-charter/blob/main/DOCS_STRUCTURE.md)、
-[`PRINCIPLES.md`](https://github.com/y-marui/dev-charter/blob/main/PRINCIPLES.md)、
-[`AI_CONTEXT_HIERARCHY.md`](https://github.com/y-marui/dev-charter/blob/main/AI_CONTEXT_HIERARCHY.md)、
-[`topics/GITHUB_SETTINGS.md`](https://github.com/y-marui/dev-charter/blob/main/topics/GITHUB_SETTINGS.md)
-から必要部分だけを選択的に引用・一般化したもので、dev-charterのfull適用ではない。
-引用元の関連ファイルの変更を把握したとき、関連する文書・タスク運用を変更するとき、
-またはユーザーが規約レビューを依頼したときに整合性を確認し、必要な差分だけを反映する。
-定期レビューを設ける場合は、別途依頼された定期タスクとして管理する。

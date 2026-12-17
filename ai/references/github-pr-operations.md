@@ -1,5 +1,5 @@
 ---
-description: GitHub MCPの書き込み失敗時のghへの切替、複数PRの連続マージ前の確認、延期Issueのon holdラベルの手順。PR・Issueを作成・更新・マージする前に読む。
+description: GitHub MCPの書き込み失敗時のghへの切替、延期Issueのon holdラベルの手順。PR・Issueを作成・更新・マージする前に読む。
 ---
 
 # GitHub PR・Issue 操作の追加手順
@@ -13,12 +13,6 @@ GitHub MCP の `create_pull_request` 等、書き込み系ツールが対話フ�
 実行されない環境（Claude Code デスクトップアプリの Code タブ等）がある。
 フォームが表示されたが実行結果が返らない・ユーザーから見えないと言われた場合は、
 そのツール呼び出しを繰り返さず `gh` CLI に切り替える
-
-## Merging several PRs in sequence
-
-複数の PR を順にマージする際、後続の PR が先にマージした PR と同じ定数・fixture・CI 設定等を共有している疑いがあれば、
-GitHub の `mergeable: MERGEABLE` は three-way merge が可能というだけで動作保証ではない。
-ブランチを最新の base まで更新し（`gh api .../update-branch` 等）、CI を再実行して確認してからマージする
 
 ## The on hold label for postponed issues
 
