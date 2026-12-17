@@ -153,8 +153,7 @@ zprezto を変更する前に [docs/repository-layout.md](docs/repository-layout
   できる場合。例: `bin/unix/git-sweep` 等の過去の `fix:` commit群は全てmainへの直接
   commitで行われている）は、作業前にブランチを切る必要はない。新規スクリプトの追加、
   新規skillの追加や既存skillの大規模改修、プロジェクト全体構造（AIコンテキスト階層等）
-  に関わるrefactoringは、ブランチを作成しPR経由でmainへ統合する（詳細は
-  `~/.ai/AI_CONTEXT_CLI.md` の Scope-Based PR Requirement 参照）
+  に関わるrefactoringは、ブランチを作成しPR経由でmainへ統合する
 - シェルスクリプトは ShellCheck を通す（`shellcheck scripts/*.sh`）
 - シェルスクリプトの先頭に `set -euo pipefail` を書く
 - 既存ファイルを変更する前に `make check` を実行する

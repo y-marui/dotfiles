@@ -11,24 +11,21 @@ description: CLI・コーディング作業の規約（commit・push の承認�
 Git・GitHub・コーディングの規約は該当する作業にだけ適用する。
 矛盾時は `AI_CONTEXT.md` を優先する。
 
-## Commit and Push Authorization
+## Commit and Push
 
-ユーザーから明示的に指示された時だけコミットし、作業完了後に自動でコミットしない。
-commit と push は別の操作として扱い、commit の依頼だけでは push しない。
-「push して」「PR を作成して」など、リモートへの反映を含む依頼がある場合に push する。
+- 作業中は、区切りのよい単位でこまめに commit してよい。ブランチを切るかどうかは、変更の規模・影響に応じて AI が判断する。
+- default branch への commit は、ユーザーから指示されたときだけ行う。
+- push は commit とは別の操作とし、「push して」「PR を作成して」など、リモートへの反映を含む依頼があるときだけ行う。
 
 ## Core Development Rules
 
 詳細は下表の `dev-workflow.md` を、該当する作業の前に読む。
 
-- Markdown を変更したら、commit 前に `doc-lint` を実行して直す。
-  commit 時の警告は見えず、ブロックが有効だと commit が止まる（回避は commit メッセージの `Doc-Lint-Override: <理由>`）
 - PR 作成前・push 前に `.github/workflows/` を確認し、関連する lint・build・test をローカルで実行する。
   できない検証は理由と未確認範囲を報告する
 
 ## GitHub
 
-PR・Issue の作成前に `.github/` のテンプレートを確認し、あれば従う。
 詳細は下表の `github-operations.md` と `github-pr-operations.md` を、該当する作業の前に読む。
 
 - PR・Issue の操作は GitHub MCP を優先し、不可なら `gh` CLI を使う。
@@ -37,7 +34,6 @@ PR・Issue の作成前に `.github/` のテンプレートを確認し、あれ
 - マージは merge commit を標準とし、squash・rebase は明示された場合のみ。
   `git subtree pull --squash` を含む更新 PR（`update-charter` 等）は、`git-subtree-split` の記録が
   履歴から消えて次回の更新が基点を失うため、squash・rebase にせず必ず merge commit でマージする
-- 関連 issue は PR 本文に `Fixes #123`/`Closes #123`（自動クローズ）か `Refs #123`（関連付けのみ）でリンクする
 
 ## zsh Caveats
 
@@ -52,7 +48,7 @@ PR・Issue の作成前に `.github/` のテンプレートを確認し、あれ
 
 | 作業 | 読む場所 |
 | --- | --- |
-| 開発作業の開始（Project Home の解決、fetch）、PR 要否・draft PR、ドキュメントと TODO の記録先・公開リポジトリに載せない運用情報、コーディングスタイル（ShellCheck・SwiftLint・ruff / black・`$HOME`・依存更新）、`run-quiet` | `dev-workflow.md` |
+| 開発作業の開始（Project Home の解決、fetch）、ドキュメントと TODO の記録先・公開リポジトリに載せない運用情報、コーディングスタイル（ShellCheck・SwiftLint・ruff / black・`$HOME`・依存更新）、`run-quiet` | `dev-workflow.md` |
 | PR のコンフリクト解消、マージ後のブランチ整理、Issue の作成（assignee・言語）、自動レビュー対応、クローズ済み Issue、アカウント対応表 | `github-operations.md` |
 | GitHub MCP の書き込みがフォーム表示だけで実行されない、複数 PR の連続マージ、Issue の延期（`on hold`） | `github-pr-operations.md` |
 | 大規模な開発の開始、別リポジトリの大規模な作業、git worktree の作成、MCP・ツール連携の登録 | `workspace-and-mcp.md` |

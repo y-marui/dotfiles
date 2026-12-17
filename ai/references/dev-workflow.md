@@ -1,10 +1,9 @@
 ---
-description: "開発作業の手順。Project Home、作業前の fetch、PR の要否、draft PR と CI の重複、ドキュメント管理、コーディングスタイル、run-quiet"
+description: "開発作業の手順。Project Home、作業前の fetch、ドキュメント管理、コーディングスタイル、run-quiet"
 ---
 # Development Workflow Procedures
 
 `AI_CONTEXT_CLI.md` から、該当する作業時だけ参照する詳細手順。
-共通規約の安全制約と commit・push の承認条件は引き続き適用する。
 
 ## Project Home
 
@@ -28,37 +27,6 @@ Git リポジトリで開発作業（調査・変更・Issue/PR 対応）を始�
 `git fetch` はワーキングツリーを変更しない読み取り専用操作なので、dirty な状態でも常時実行できる。
 ローカルが古いベースのままコミットすると、後から origin と diverge して余計なマージ作業が発生する。
 取り込んだ結果を `git pull` や `git merge` で反映するかどうかは、ワーキングツリーを変更する操作なので、clean かつユーザーの変更を壊さないことを確認してから行う。
-
-## Scope-Based PR Requirement
-
-- **現在のブランチで進めてよい**: memory/コンテキストの移管、Brewfile 等の依存関係定義ファイルの追従的な更新、typo 修正等の小さな変更、既存ドキュメント・skill の軽微な更新
-- **PR 経由にする**: 新規スクリプトの追加、新規 skill の追加や既存 skill の大規模改修、プロジェクトの全体構造（AI コンテキスト階層等）に関わる refactoring。
-  認証・データ削除・公開 API 等、変更量が小さくても影響が大きい、または復旧が難しい変更
-
-ユーザーから commit を指示され、既読のプロジェクト指示に明示的な禁止がない場合は、現在のブランチで通常どおり commit を試みる。
-pre-commit 等のフックが commit を拒否したら回避せずに理由を確認し、その時点で作業ブランチへの移動等を判断する。
-規模・影響・復旧の難しさを確認しても判断できない場合はユーザーに確認する。
-プロジェクトの AI_CONTEXT.md/CLAUDE.md がこの既定と異なる基準を明記している場合はそちらに従う。
-
-## Draft PRs and Redundant CI Runs
-
-PR を開いた後の push ごとに CI が走る。
-高額ランナー（macOS 等）の課金や待ち時間を無駄にしないため、次のように運用する。
-draft の間は CI が走らない（`ready_for_review` で 1 回走る）。
-
-- 基本は、作業ブランチへの push だけにする（PR は作らない）
-- AI の判断だけでは進められず、人間の確認が要る場合は draft PR で開く。
-  ただし、基本は PR を出す前にユーザーへ確認し、draft で待たせる状況を作らない。
-  ローカルで lint・test・build を通してから ready にする
-- merge の承認がすでにある（ユーザーが merge まで依頼した、または merge の OK を出した）場合は、
-  draft を経ずに通常の PR を作り、CI の完了を確認してそのまま merge する。
-  承認が及ぶのはその PR だけで、他の PR や後続の変更には引き継がない
-- PR の作成後にバグや仕様変更が判明したら、PR を draft に戻して修正し、揃ってから ready にする
-- レビュー指摘への対応は、複数のコミットをまとめてから push する（指摘ごとに push しない）
-- 自動レビュー（`@copilot review`）は draft の PR でも動くため、依頼のためだけに ready にしない。
-  Codex は PR を介さずローカルの `/codex:review` で受けるので、ready 化は無関係
-
-詳細は dev-charter の `topics/CI_POLICY-full.md`（Draft PRs・Runner Billing）を参照する。
 
 ## Documentation and Task Management
 
