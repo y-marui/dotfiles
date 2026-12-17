@@ -1,10 +1,15 @@
 #!/bin/sh
 # Git LFS hook (git lfs install 生成物を、git-lfs 未導入の環境でも止まらないよう改変)。
 # core.hooksPath がグローバルのため、各 repo の .git/hooks の LFS フックは効かず、これが代わりに動く。
-command -v git-lfs >/dev/null 2>&1 || exit 0
-git lfs pre-push "$@"
-#!/bin/sh
-# Git LFS hook (git lfs install 生成物を、git-lfs 未導入の環境でも止まらないよう改変)。
-# core.hooksPath がグローバルのため、各 repo の .git/hooks の LFS フックは効かず、これが代わりに動く。
-command -v git-lfs >/dev/null 2>&1 || exit 0
-git lfs pre-push "$@"
+# 本文を重複させないこと: 末尾の exec で git lfs の終了コードをそのまま返す（重複すると1回目の失敗が握りつぶされる）。
+# pre-push は git-lfs が無いと LFS オブジェクト未アップロードのままポインタだけが push されるため、
+# LFS を使う repo（.lfsconfig か .gitattributes の filter=lfs）では失敗させる。それ以外は素通りする。
+if ! command -v git-lfs >/dev/null 2>&1; then
+  root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+  if [ -f "$root/.lfsconfig" ] || grep -qs 'filter=lfs' "$root/.gitattributes"; then
+    echo "error: この repo は Git LFS を使いますが git-lfs が見つかりません。push を中止します（brew install git-lfs）。" >&2
+    exit 1
+  fi
+  exit 0
+fi
+exec git lfs pre-push "$@"

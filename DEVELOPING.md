@@ -38,6 +38,13 @@ scripts/test-ghq-pull-update-sweep.sh
 scripts/test-ghq-keep-up-to-date.sh
 ```
 
+`git/hooks/` の Git LFS フック（`pre-push` など）を変更した場合は、git lfs が1回だけ呼ばれること、失敗が
+終了コードに伝わること、git-lfs 未導入時の挙動を検証する:
+
+```bash
+scripts/test-git-lfs-hooks.sh
+```
+
 `scripts/run_quiet_hook.sh`（Claude Code の PreToolUse フック）を変更した場合は、書き換えの有無と
 ヒアドキュメント本文が書き換えられないことを検証する（`jq` が必要）:
 

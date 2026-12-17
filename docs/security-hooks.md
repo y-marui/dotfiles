@@ -109,4 +109,8 @@ pre-commit run --all-files --show-diff-on-failure
 `.git/hooks` に `git lfs install` が書いたフックは実行されない。LFS を使うリポジトリ（例: `line-research-life`）の
 ために、`git/hooks/{post-checkout,post-commit,post-merge,pre-push}` を管理している。`git-lfs` が PATH に
 なければ `exit 0` で何もしないため、未導入の環境でもほかのリポジトリの commit・push は止まらない。
+ただし `pre-push` だけは、LFS を使う repo（`.lfsconfig` か `.gitattributes` の `filter=lfs`）で git-lfs が
+なければ失敗させる（ポインタだけが push され、LFS オブジェクトが未アップロードになるのを防ぐ）。
+各フックは `exec git lfs <hook> "$@"` で終え、本文を重複させない（重複すると1回目の失敗が握りつぶされる。
+`scripts/test-git-lfs-hooks.sh` が検証する）。
 `git lfs install` を再実行するとこれらが上書き・再生成されるので、差分が出たらこの形に戻す。
