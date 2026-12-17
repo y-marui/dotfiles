@@ -1,6 +1,7 @@
 {
   "advisorModel": "opus",
   "agentPushNotifEnabled": true,
+  "autoUpdatesChannel": "latest",
   "cleanupPeriodDays": 90,
   "enabledPlugins": {
     "claude-md-management@claude-plugins-official": true,
