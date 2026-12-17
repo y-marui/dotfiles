@@ -20,6 +20,11 @@ if ($removeNames.Count -eq 0) {
     exit 0
 }
 
+if (-not (Get-Command claude -CommandType Application -ErrorAction SilentlyContinue)) {
+    [Console]::Error.WriteLine('Error: claude CLI is not installed or not on PATH.')
+    exit 1
+}
+
 $backupPath = Copy-ToBackup -Source $claudeJson -Child 'claude-mcp-pruned.json'
 Write-Host "  backup  $backupPath"
 
