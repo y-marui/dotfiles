@@ -28,6 +28,8 @@ description: "全エージェントが常時読むグローバル共通原則。
   GitHub の Issue・PR・Actions、build・test・lint・依存関係・ツール設定を扱う、
   またはその他の開発作業を行う: `AI_CONTEXT_CLI.md`
 - Google Calendar に予定を作成する: `references/calendar-events.md`
+- MCP・plugin・skill を導入・接続・使用する、自作の skill・script を公式の代替へ移行する、
+  ツールの戻り値を扱う: `references/tool-selection.md`
 
 `references/` は、シンボリックリンクの実体である `AI_CONTEXT.md` のディレクトリを基準に解決する。
 
@@ -55,15 +57,3 @@ description: "全エージェントが常時読むグローバル共通原則。
 名称・ブランド案を提示する場合、単語を詰めた合成語（例: PickEngine）より、分かち書き・実在語を優先する。
 Markdownをコードブロック内に含める場合は `~~~` を使う（` ``` ` は使わない）。
 Markdownを生成する場合、スライド用途でなければ指示がない限り区切り線 `---` は使わない。
-
-### Tool Selection
-MCP・plugin・skill は、連携対象の提供元、または Anthropic・OpenAI・Google・Microsoft の
-いずれかが提供・管理する公式の実装だけを使う。
-コミュニティ製・非公式 MCP は、ユーザーが個別に明示許可した場合を除き、導入・接続・使用しない。
-公式が存在しない場合は、ローカルファイル・公式 API・CLI・自作スクリプトなどの代替を優先する。
-比較や調査で非公式 MCP に触れるときは、非公式であることを明示する。
-
-自作の skill・script・運用に公式（上記 4 社）の代替が見つかったときは、機能の重なりと
-固有部分（個人の環境・Vault・運用）を比べ、固有部分は残して公式へ移行する。
-
-未知のツール戻り値は、ネストしたフィールドを前提にアクセスする前に、実際の構造を確認する。
