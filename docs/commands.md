@@ -122,7 +122,7 @@ SSH からの使い方・制約は [SSH 接続中の Mac の再起動](reboot-ss
 
 ## Rules When Changing Commands
 
-`AI_CONTEXT.md` の「Frequently Used Commands」から移した、コマンドを変更するときに外せない点。
+`AI_CONTEXT.md` から移した、コマンドを変更するときに外せない点。
 
 - `dots verbs` / `dots <domain> help` の正本は `bin/unix/_dots-verbs.sh` の動詞テーブル。
   docs/commands.md の動詞表と `bin/windows/dots.ps1` は `scripts/check-dots-verb-table.sh`（pre-commit）が検証する

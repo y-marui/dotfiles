@@ -13,7 +13,7 @@ AI はタスク開始時に以下の順で参照する:
 
 必要に応じて以下を参照する（順不同）:
 - [CONTRIBUTING.md](CONTRIBUTING.md)（PR・Issue ルール）
-- [docs/architecture.md](docs/architecture.md)（モジュール・コンポーネント構造）
+- [docs/architecture.md](docs/architecture.md)（環境・モジュール・コンポーネント構造）
 - [docs/specification.md](docs/specification.md)（コマンドの動作定義）
 
 ## Applied Charter Principles
@@ -43,50 +43,13 @@ AI はタスク開始時に以下の順で参照する:
 - 大学関連のリポジトリ（`2017-hayashi-lab`・`2022-fukami-lab` 等）のコードを送る前に、
   グローバルの `AI_CONTEXT.md` の Institutional AI Use に従って入力可否を確認する
 
-## Purpose of This Repository
+## Read Before Changing
 
-macOS・Raspberry Pi・Windows の開発環境設定（シェル・Git・エディタ・ターミナル）を一元管理し、
-シンボリックリンクを通じて設定を共有するための dotfiles リポジトリ。
-
-## Environment
-
-- OS: macOS（メイン）、Raspberry Pi OS（Linux / サブ）、Windows（サブ）
-- Shell: zsh（zprezto + Powerlevel10k）— macOS / Raspberry Pi
-- Shell: bash — macOS / Raspberry Pi（副）
-- Shell: PowerShell（Oh My Posh）— **Windows のみ**（Windows で zsh は使わない）
-- Terminal: iTerm2（macOS）、Windows Terminal（Windows）
-- Terminal multiplexer: Zellij（全プラットフォーム共通）
-- Mac: 複数台（ホスト名で差分管理）
-- Version managers: pyenv, rbenv, nodebrew
-- Editor: Vim, VSCode
-
-## Platform-Specific Setup
-
-| プラットフォーム | インストール方法 |
-|---|---|
-| macOS / Linux | `make install`（内部で bash スクリプトを実行） |
-| Windows | `mingw32-make install`（内部で `pwsh scripts/install.ps1` 等を実行） |
-
-`make links` / `make check` / `make uninstall` も同様に `$(OS)` を見て
-Windows では対応する `scripts/*.ps1` を、それ以外では `scripts/*.sh` を実行する
-（`Makefile` 内で分岐）。隣接する `dotfiles-private` があれば、同リポジトリの
-`links.conf` に宣言されたリンクも扱う。
-
-## OS-Specific Implementation Policy
-
-macOS / Raspberry Pi 向けは zsh / bash / sh、Windows 向けは PowerShell でネイティブに実装する。
-他 OS 向け実装のラッパー呼び出しの禁止、`*.cmd` シム、`bin/` の OS 別分離、両 OS の対応関係（parity）と例外は、
-`bin/`・`scripts/` を追加・変更する前に [docs/os-implementation-policy.md](docs/os-implementation-policy.md) を全文読んで従う。
-
-## Zellij Auto-Attach and SSH Wrapper
-
-挙動の説明は [docs/zellij-ssh-wrapper.md](docs/zellij-ssh-wrapper.md)を参照する。実装で守る点（起動条件、Windows、
-バージョン固定と更新時の確認、`ssh` ラッパー）は同ファイルの「Implementation Rules」にあり、Zellij・`ssh` ラッパーを変更する前に全文読んで従う。
-
-## Directory Structure and Responsibilities
-
-ディレクトリ構成と各責務、`shell/` 配下の各ファイルに書くもの・書かないもの（`profile` は sh 互換構文のみ等）は
-[docs/repository-layout.md](docs/repository-layout.md) にある。ファイルやディレクトリを追加・移動する前、shell 設定を変更する前に読む。
+- `bin/`・`scripts/` の追加・変更: [docs/os-implementation-policy.md](docs/os-implementation-policy.md) を全文読んで従う
+  （macOS / Raspberry Pi 向けは zsh / bash / sh、Windows 向けは PowerShell でネイティブに実装する）
+- Zellij・`ssh` ラッパー: [docs/zellij-ssh-wrapper.md](docs/zellij-ssh-wrapper.md) の「Implementation Rules」
+- ファイル・ディレクトリの追加・移動、shell 設定、zprezto: [docs/repository-layout.md](docs/repository-layout.md)
+- コマンド（`make`・`dots`）: [docs/commands.md](docs/commands.md) の「Rules When Changing Commands」（動作定義は [docs/specification.md](docs/specification.md)）
 
 ## Documentation and Task Management
 
@@ -101,18 +64,6 @@ macOS / Raspberry Pi 向けは zsh / bash / sh、Windows 向けは PowerShell �
 - ローカル専用設定は `~/.zshrc.local` または `host/<hostname>.zsh`（gitignore 対象）に書く
 - Git の user 情報等は Private Gist で管理（`~/.gitconfig.d/` にシンボリックリンク）
 - `make private` でprivateリポジトリを取得・更新し、`links.conf` のリンクを自動設定
-
-## Frequently Used Commands
-
-コマンド一覧は [docs/commands.md](docs/commands.md)（`make` 表・`dots` 動詞表）、動作定義は
-[docs/specification.md](docs/specification.md) を参照する。コマンドを変更する前に、変更時に外せない点
-（`dots verbs` の正本、`prune`・`apply` の挙動、`doc-lint`（警告なしの除外を置かない）、`dots check`）を
-[docs/commands.md](docs/commands.md) の「Rules When Changing Commands」で全文読む。
-
-## About zprezto
-
-`~/.zprezto` 本体はこのリポジトリに含めず、外部 Git リポジトリとして管理する。clone・更新スクリプト、Powerlevel10k、リンク対象は、
-zprezto を変更する前に [docs/repository-layout.md](docs/repository-layout.md) の「About zprezto」を読む。
 
 ## Notes When Making Changes
 
