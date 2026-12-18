@@ -22,6 +22,11 @@ if ($removePlugins.Count -eq 0 -and $removeMarketplaces.Count -eq 0) {
     exit 0
 }
 
+if (-not (Get-Command claude -CommandType Application -ErrorAction SilentlyContinue)) {
+    [Console]::Error.WriteLine('Error: claude CLI is not installed or not on PATH.')
+    exit 1
+}
+
 foreach ($name in $removePlugins) {
     Write-Host "  uninstall  $name"
     Invoke-NativeVisible -Command 'claude' -Arguments @('plugin', 'uninstall', '-s', 'user', '--keep-data', $name)

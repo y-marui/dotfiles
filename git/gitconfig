@@ -94,3 +94,5 @@
 	trustExitCode = true
 [pager]
 	diff = false
+[lfs]
+	skipdownloaderrors = true
