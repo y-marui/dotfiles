@@ -49,7 +49,8 @@ Plugin の置き場所（scope）と Codex との連携は [AI Plugins](ai-plugi
 
 参照: [Claude Code ドキュメント](https://docs.anthropic.com/en/docs/claude-code)
 
-仙台3館の映画推薦とGlance Taskへの映画登録は [Cinema Skills](cinema-skills.md) を参照する。
+普段使いではない skill（映画・Spotify・旅行・ブックマーク整理など）は
+[workspace-toolbox](https://github.com/y-marui/workspace-toolbox) のプロジェクト skill へ移している（方針は [Shared agent skills](../ai/skills/README.md)）。
 
 ## Codex
 
