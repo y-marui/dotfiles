@@ -13,7 +13,7 @@ local scope は各 repo の `.claude/settings.local.json`（gitignore 対象）�
 | 置き場所 | plugin | 対象 |
 |---------|--------|------|
 | user（有効） | `security-guidance`、`claude-md-management`、`context7`、`codex`（OpenAI 公式） | 全 repo |
-| 導入しない | `claude-code-setup` | 新規 repo を作るときだけ local scope に入れる（下記） |
+| user（無効） | `claude-code-setup` | 普段は無効。使う repo だけ local scope で有効にする（下記） |
 | local | `pyright-lsp` | `python-*` と `20*-lab` |
 | local | `swift-lsp` | `swift-*` |
 | local | `frontend-design` | `web-*`（`web-preprint-publish-tracker`・`web-sendaicmc`・`web-sendaicmc-members`・`web-ymarui`） |
@@ -21,10 +21,12 @@ local scope は各 repo の `.claude/settings.local.json`（gitignore 対象）�
 | local | `claude-security` | `web-preprint-publish-tracker`・`web-sendaicmc-members` |
 | local | `skill-creator` | `dotfiles`・`dotfiles-private`・`skills-sendaicmc`（skill を作る・直す repo） |
 
-- `claude-code-setup` は読み取り専用の提案 plugin。user scope に置くと全 repo で有効になり、
-  `plugins.json` に宣言すると `dots claude apply` が有効状態で入れ直すため、常設しない。
-  新規 repo の作成直後だけ、その repo で `claude plugin install -s local claude-code-setup@claude-plugins-official`
-  を実行して提案を受け、終わったら `claude plugin uninstall -s local claude-code-setup@claude-plugins-official` で外す。
+- `claude-code-setup` は読み取り専用の提案 plugin。user scope に入れて `settings.json` の `enabledPlugins` を
+  `false`（無効）にしておく。使いたい repo だけ `claude plugin enable -s local claude-code-setup@claude-plugins-official`
+  で有効にし（local が user の無効を上書きする）、終わったら `claude plugin disable -s local ...` で戻す。
+  実行中のセッションには反映されないので、有効化後は新しいセッションか `/reload-plugins` を使う。
+  `plugins.json` に宣言しているため、新しい Mac で `dots claude apply` すると有効状態で入る。
+  続けて `claude plugin disable -s user claude-code-setup@claude-plugins-official` を実行する。
 - `claude-security` は、コード全体を調べるため利用量が大きい。必要なときだけ実行する。設定項目 `live_view`
   は、スキャン中にプラグインのコードがプロンプト・対象ファイル・Claude Code の設定を読む。有効にするかは
   各端末で `/plugin configure claude-security@claude-plugins-official` で決める。

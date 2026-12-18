@@ -4,6 +4,7 @@
   "autoUpdatesChannel": "latest",
   "cleanupPeriodDays": 90,
   "enabledPlugins": {
+    "claude-code-setup@claude-plugins-official": false,
     "claude-md-management@claude-plugins-official": true,
     "codex@openai-codex": true,
     "context7@claude-plugins-official": true,
