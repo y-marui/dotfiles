@@ -15,7 +15,18 @@
 # でないとローカルMacで ~/.ssh/auth_sock 未作成時にgpg-agentのssh-socketへフォールバックし、
 # ~/.ssh/config の AddKeysToAgent 経由で意図せずgpg-agentに鍵が渡って
 # pinentryの鍵保管プロンプトが出て止まってしまう。
-if [[ -n "$SSH_CONNECTION" ]]; then
+if [[ "$OSTYPE" == darwin* ]]; then
+  # 古いシェルや Zellij から引き継いだ GPG ソケットを Mac では使わない。
+  if [[ "$SSH_AUTH_SOCK" == "$HOME/.ssh/auth_sock" || "$SSH_AUTH_SOCK" == *gpg-agent* ]]; then
+    _mac_ssh_agent_sock="$(/bin/launchctl getenv SSH_AUTH_SOCK 2>/dev/null)"
+    if [[ -n "$_mac_ssh_agent_sock" && "$_mac_ssh_agent_sock" != *gpg-agent* && "$_mac_ssh_agent_sock" != "$HOME/.ssh/auth_sock" ]]; then
+      export SSH_AUTH_SOCK="$_mac_ssh_agent_sock"
+    else
+      unset SSH_AUTH_SOCK
+    fi
+    unset _mac_ssh_agent_sock
+  fi
+elif [[ -n "$SSH_CONNECTION" ]]; then
   _ssh_agent_alive() {
     SSH_AUTH_SOCK="$1" ssh-add -l &>/dev/null
     (( $? != 2 ))
@@ -42,7 +53,7 @@ fi
 # "Inappropriate ioctl for device" で失敗する。
 # tty を持たない非対話シェル（AIエージェント等）がここを通ると、壊れた GPG_TTY で
 # 他セッションの正しい登録を上書きしてしまうため、実端末がある場合のみ実行する。
-if [[ -t 0 ]]; then
+if [[ "$OSTYPE" != darwin* && -t 0 ]]; then
   export GPG_TTY="$(tty)"
   gpg-connect-agent updatestartuptty /bye &>/dev/null
 fi

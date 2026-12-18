@@ -17,7 +17,14 @@ agent first. If it is unavailable, the configuration falls back to the local
 gpg-agent socket. Reevaluate this in a new interactive shell after disconnect;
 an already-running process does not automatically rerun shell initialization.
 Do not set GitHub `IdentityAgent` to the Pi's socket, as it would bypass the
-forwarded-agent preference. Local Mac sessions are outside the SSH guard.
+forwarded-agent preference.
+
+On macOS, both local and SSH sessions use the macOS/forwarded OpenSSH agent;
+shell initialization never falls back to gpg-agent or updates its terminal.
+An inherited GPG socket or the old `~/.ssh/auth_sock` is replaced with the
+launchd agent socket when available, otherwise `SSH_AUTH_SOCK` is unset.
+After updating the configuration, open a new terminal or run `exec zsh` in
+existing Zellij panes to apply it.
 
 ## Initial Key Loading and Reboot
 
