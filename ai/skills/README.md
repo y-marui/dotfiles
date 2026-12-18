@@ -86,8 +86,8 @@ skill本体に直接書かない。
   `label`/`prefecture_code`/`area_code`/`latitude`/`longitude` を、`morning-brief` は
   `~/.identity/morning-brief-calendars.yaml` の `key`/`label`/`calendar_id` を読む。
   [workspace-toolbox](https://github.com/y-marui/workspace-toolbox) へ移した
-  `inbox-bookmeter-add-want-to-read` は `~/.identity/bookmeter-accounts.yaml` を、
-  `inbox-google-maps-add-saved-place` は `~/.identity/google-maps-account.yaml` を、
+  `bookmeter-add-want-to-read` は `~/.identity/bookmeter-accounts.yaml` を、
+  `google-maps-add-saved-place` は `~/.identity/google-maps-account.yaml` を、
   同じ仕組みで読む）。
   `.example` は
   `dotfiles/templates/dotfiles-private/` と
@@ -96,7 +96,7 @@ skill本体に直接書かない。
 - 保存先リストの内容・読書ログ等、量が多い・頻繁に増減する個人データは
   `obsidian-vault` 側に置く。
 - ログイン済みブラウザ状態にのみ依存し、アカウント選択や個人設定データを必要としない
-  skill（例: workspace-toolbox の `inbox-filmarks-add-want-to-watch`）は、私有データファイルを持たなくてよい。
+  skill（例: workspace-toolbox の `filmarks-add-want-to-watch`）は、私有データファイルを持たなくてよい。
 
 ## Naming
 
