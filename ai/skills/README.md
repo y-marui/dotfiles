@@ -4,6 +4,19 @@
 
 `ai/skills/` の設計目標は、同じ内容の skill をできるだけ多くの agent（Claude Code、Codex など）で使い回すことである。skillを追加・移動する際は、ツール固有の機能や記法に本当に依存する内容だけを `ai/claude/skills/` や `ai/codex/skills/` などのツール固有配置へ切り出し、それ以外は極力ここへ残す。
 
+## Scope: everyday skills only
+
+`ai/skills/` には、どのディレクトリ・どのプロジェクトからでも使う skill だけを置く。
+特定の作業場所でしか使わない skill（ブックマーク整理、映画・音楽・旅行などの日常の個人作業）は、
+その作業場所のリポジトリへ置く。現在は
+[workspace-toolbox](https://github.com/y-marui/workspace-toolbox)（非公開）の
+`.claude/skills/` に実体、`.agents/skills/` に相対シンボリックリンクを置いている。
+プロジェクト skill は個人 skill より優先順位が低いので、移した skill は dotfiles 側から必ず削除する。
+
+また、`dots` の `apply`/`prune` は dotfiles が所有する個人 skill リンクだけを外す。
+launchd などの自動処理が `~/.claude/skills/<name>` を直接参照する skill
+（例: `glance-task-format-museum-events`）は、置き場所を変えず dotfiles に残す。
+
 ## Writing Policy
 
 各 `SKILL.md` は、トリガー用の frontmatter `name` / `description` とMarkdown見出しを英語で書き、本文の説明・手順・判断基準は日本語で書く。コード、パス、コマンド、実際のUI文言は変えない。すべての管理対象skillにUI用の `agents/openai.yaml` を置き、`display_name` と `short_description` を日本語で書く。
@@ -69,12 +82,13 @@ skill本体に直接書かない。
 - サービスのアカウント名・カレンダーIDなどのリソース識別子・ジャンル対応表など、
   固定で小規模な設定データは `dotfiles-private` に置き、`links.conf` で
   `~/.identity/<service>-*.yaml` 等の固定パスへリンクする。skillはそのパスだけを読み、
-  中身のスキーマだけを前提にする（例: `bookmeter-add-want-to-read` は
-  `~/.identity/bookmeter-accounts.yaml` の `genre`/`label`/`display_name` を、
-  `google-maps-add-saved-place` は `~/.identity/google-maps-account.yaml` の
-  `authuser` を、`weather-check` は `~/.identity/weather-location.yaml` の
+  中身のスキーマだけを前提にする（例: `weather-check` は `~/.identity/weather-location.yaml` の
   `label`/`prefecture_code`/`area_code`/`latitude`/`longitude` を、`morning-brief` は
-  `~/.identity/morning-brief-calendars.yaml` の `key`/`label`/`calendar_id` を読む）。
+  `~/.identity/morning-brief-calendars.yaml` の `key`/`label`/`calendar_id` を読む。
+  [workspace-toolbox](https://github.com/y-marui/workspace-toolbox) へ移した
+  `inbox-bookmeter-add-want-to-read` は `~/.identity/bookmeter-accounts.yaml` を、
+  `inbox-google-maps-add-saved-place` は `~/.identity/google-maps-account.yaml` を、
+  同じ仕組みで読む）。
   `.example` は
   `dotfiles/templates/dotfiles-private/` と
   完全一致させ、`links.conf` / `links.conf.example` は dotfiles-private側の規約どおり
@@ -82,7 +96,7 @@ skill本体に直接書かない。
 - 保存先リストの内容・読書ログ等、量が多い・頻繁に増減する個人データは
   `obsidian-vault` 側に置く。
 - ログイン済みブラウザ状態にのみ依存し、アカウント選択や個人設定データを必要としない
-  skill（例: `filmarks-add-want-to-watch`）は、私有データファイルを持たなくてよい。
+  skill（例: workspace-toolbox の `inbox-filmarks-add-want-to-watch`）は、私有データファイルを持たなくてよい。
 
 ## Naming
 

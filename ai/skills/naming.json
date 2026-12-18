@@ -1,28 +1,8 @@
 {
   "skills": {
-    "bookmeter-add-want-to-read": {
-      "kind": "service",
-      "skill_name_prefix": "bookmeter",
-      "display_name_prefix": "読書メーター"
-    },
-    "cinema-check-sendai": {
-      "kind": "domain",
-      "skill_name_prefix": "cinema",
-      "display_name_prefix": "映画"
-    },
     "consolidate-global-memory": {"kind": "generic"},
     "docx-proofreading": {"kind": "generic"},
     "docx-proofreading-handoff": {"kind": "generic"},
-    "filmarks-add-want-to-watch": {
-      "kind": "service",
-      "skill_name_prefix": "filmarks",
-      "display_name_prefix": "Filmarks"
-    },
-    "glance-task-add-movie": {
-      "kind": "service",
-      "skill_name_prefix": "glance-task",
-      "display_name_prefix": "Glance Task"
-    },
     "glance-task-add-museum-event": {
       "kind": "service",
       "skill_name_prefix": "glance-task",
@@ -32,11 +12,6 @@
       "kind": "service",
       "skill_name_prefix": "glance-task",
       "display_name_prefix": "Glance Task"
-    },
-    "google-maps-add-saved-place": {
-      "kind": "service",
-      "skill_name_prefix": "google-maps",
-      "display_name_prefix": "Google Maps"
     },
     "morning-brief": {"kind": "generic"},
     "note-create-article-from-records": {
@@ -101,19 +76,7 @@
     "review-dotfiles-backup": {"kind": "generic"},
     "session-finish": {"kind": "generic"},
     "session-handoff": {"kind": "generic"},
-    "spotify-distribute-liked-songs": {
-      "kind": "service",
-      "skill_name_prefix": "spotify",
-      "display_name_prefix": "Spotify"
-    },
-    "spotify-reorder-playlist-by-key": {
-      "kind": "service",
-      "skill_name_prefix": "spotify",
-      "display_name_prefix": "Spotify"
-    },
     "sync-cloud-skills": {"kind": "generic"},
-    "travel-departure-check": {"kind": "generic"},
-    "travel-packing-checklist": {"kind": "generic"},
     "weather-check": {"kind": "generic"}
   }
 }
