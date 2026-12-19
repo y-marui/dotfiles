@@ -19,7 +19,7 @@ local scope は各 repo の `.claude/settings.local.json`（gitignore 対象）�
 | local | `frontend-design` | `web-*`（`web-preprint-publish-tracker`・`web-sendaicmc`・`web-sendaicmc-members`・`web-ymarui`） |
 | local | `typescript-lsp` | `web-sendaicmc-members` |
 | local | `claude-security` | `web-preprint-publish-tracker`・`web-sendaicmc-members` |
-| local | `skill-creator` | `dotfiles`・`dotfiles-private`・`skills-sendaicmc`（skill を作る・直す repo） |
+| local | `skill-creator` | `dotfiles`・`dotfiles-private`・`workspace-sendaicmc`・`web-sendaicmc`（skill を作る・直す repo） |
 
 - `claude-code-setup` は読み取り専用の提案 plugin。user scope に入れて `settings.json` の `enabledPlugins` を
   `false`（無効）にしておく。使いたい repo だけ `claude plugin enable -s local claude-code-setup@claude-plugins-official`
