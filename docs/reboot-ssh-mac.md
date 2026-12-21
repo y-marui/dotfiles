@@ -33,4 +33,18 @@ Apple silicon の macOS 26 以降では、Remote Login が有効でネットワ�
 接続に必要なネットワークの条件は環境ごとに確認する（OS 起動後の VPN 等は前提にできない）。
 参照: [Apple Platform Security: Managing FileVault](https://support.apple.com/guide/security/sec8447f5049/web)。
 
+## Recovery After Reboot (Local LAN)
+
+Apple silicon の macOS 27.2 で、再起動後のログイン画面（未ログイン）でも、
+ローカル LAN の IP 直指定なら SSH に再接続できることを確認した（有線・Wi-Fi とも起動 20 秒ほど）。
+Tailscale 経由は、GUI 版の Tailscale がユーザーのログイン後に起動するため、ログイン前は接続できない。
+
+- 再起動前に、現在のローカル IP で `ping`・SSH・画面共有のポート（5900）が通ることを確認する。
+  IP は DHCP で変わることがあるため、毎回確認する
+- 再起動後、ログイン画面の間は、同じ LAN から IP 直指定の SSH または画面共有.app（`vnc://<ローカル IP>`）で接続する
+- ログイン後に Tailscale が起動し、Tailscale 経由の接続も元に戻る
+
+画面共有でのログインは未検証。ログイン前から Tailscale 経由で接続したい場合は、
+`tailscaled` をシステムデーモンとして常駐させるなど別途対応が必要になる。
+
 既存の `reboot` は置き換えない。導入の取り消しは `reboot-ssh-mac` の使用をやめればよい。
