@@ -452,6 +452,28 @@ check "brew sync は dump を1回だけ実行する" eq "$(wc -l < "$STATE/dump_
 check "brew sync は確認した dump の内容を書く" contains "$(cat "$BREWFILE")" 'mas "Once", id: 1'
 cp "$WORK/brew.stub" "$STUBS/brew"
 
+# 確認と書き込みの間の編集: キャッシュを書く cp に割り込んで宣言ファイルを変える
+cat > "$STUBS/cp" <<'STUB'
+#!/usr/bin/env bash
+if [[ "${2:-}" == */Brewfile.cache && -n "${EDIT_FILE:-}" ]]; then
+  printf 'brew "edited"\n' >> "$EDIT_FILE"
+fi
+exec /bin/cp "$@"
+STUB
+chmod +x "$STUBS/cp"
+for target in "$BREWFILE" "$LOCALFILE"; do
+  printf '# ── 基本 ──\nbrew "kept"\n' > "$BREWFILE"
+  rm -f "$LOCALFILE"
+  printf 'brew "kept"\nbrew "fresh"\n' > "$STATE/brew_dump"
+  EDIT_FILE="$target" run_dots brew sync
+  name="$(basename "$target")"
+  check "実行中に $name が変わると brew sync は失敗する" eq "$RC" 1
+  check "$name の変更で中止した理由を表示する" contains "$ERR" "中止しました"
+  check "$name の変更で中止すると何も書き足さない" not_contains "$(cat "$BREWFILE")" 'brew "fresh"'
+  check "$name への編集は残る" contains "$(cat "$target")" 'brew "edited"'
+done
+rm -f "$STUBS/cp" "$LOCALFILE"
+
 # ── copilot ───────────────────────────────────────────────────────────────────
 section "copilot: type を省略した MCP 一覧"
 mkdir -p "$ROOT/ai/copilot/mcp"

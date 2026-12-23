@@ -5,7 +5,8 @@
 #
 # 動作:
 #   1. brew bundle dump を1回だけ実行して Brewfile.dump（システム実態）を作る。
-#      --yes の確認と書き込みは同じ dump を使う
+#      --yes の確認と書き込みは、同じ dump と同じ時点の Brewfile / Brewfile.local を使う。
+#      書き込み前にどちらかが変更されていれば、何も書かずに中止する
 #   2. Brewfile.dump にないエントリを Brewfile から削除
 #   3. Brewfile.dump にあって Brewfile にないエントリを 未分類 セクションに追加
 #      両方にあるエントリは Brewfile の行を変えない（手書きのオプションを保持する）。
@@ -65,19 +66,26 @@ export BREWFILE_CACHE="$DOTFILES_DIR/macos/Brewfile.cache"
 export BREWFILE_LOCAL="$DOTFILES_DIR/macos/Brewfile.local"
 
 # ── システム実態の dump は1回だけ。--yes の確認と書き込みで同じものを使う ──────
-DUMP_FILE="$(mktemp)"
-trap 'rm -f "$DUMP_FILE"' EXIT
+WORK_DIR="$(mktemp -d)"
+trap 'rm -f "$WORK_DIR/Brewfile.dump" "$WORK_DIR/Brewfile" "$WORK_DIR/Brewfile.local"; rmdir "$WORK_DIR"' EXIT
+DUMP_FILE="$WORK_DIR/Brewfile.dump"
 bash "$DOTFILES_DIR/macos/update_brewcache.sh" "$DUMP_FILE"
+
+# 宣言ファイルもこの時点の内容を控え、確認と書き込みの両方をそこから計算する
+cp "$BREWFILE" "$WORK_DIR/Brewfile"
+[[ ! -f "$BREWFILE_LOCAL" ]] || cp "$BREWFILE_LOCAL" "$WORK_DIR/Brewfile.local"
 
 # ── Brewfile / Brewfile.local を dump と同期する（DRY_RUN=1 なら表示のみ） ────
 run_sync() {
-  BREWFILE_DUMP="$DUMP_FILE" python3 << 'PYEOF'
+  BREWFILE_DUMP="$DUMP_FILE" SNAPSHOT_DIR="$WORK_DIR" python3 << 'PYEOF'
 import os
 import re
 
 BREWFILE       = os.environ['BREWFILE']
 BREWFILE_DUMP  = os.environ['BREWFILE_DUMP']
 BREWFILE_LOCAL = os.environ['BREWFILE_LOCAL']
+SNAPSHOT       = os.path.join(os.environ['SNAPSHOT_DIR'], 'Brewfile')
+SNAPSHOT_LOCAL = os.path.join(os.environ['SNAPSHOT_DIR'], 'Brewfile.local')
 ADD_ONLY       = os.environ.get('ADD_ONLY') == '1'
 DRY_RUN        = os.environ.get('DRY_RUN') == '1'
 
@@ -110,8 +118,8 @@ def read_lines(path):
         return None
 
 
-lines = read_lines(BREWFILE)
-local_lines = read_lines(BREWFILE_LOCAL)
+lines = read_lines(SNAPSHOT)
+local_lines = read_lines(SNAPSHOT_LOCAL)
 
 dump_entries = {}  # key -> full line
 dump_mas_ids = {}  # name -> [id]
@@ -254,6 +262,19 @@ def write(path, content):
         with open(path, 'w', encoding='utf-8') as f:
             f.writelines(content)
 
+
+def content_of(path):
+    try:
+        with open(path, 'rb') as f:
+            return f.read()
+    except FileNotFoundError:
+        return None
+
+
+if not DRY_RUN and (content_of(BREWFILE) != content_of(SNAPSHOT)
+                    or content_of(BREWFILE_LOCAL) != content_of(SNAPSHOT_LOCAL)):
+    raise SystemExit('error: 実行中に Brewfile / Brewfile.local が変更されたため、'
+                     '何も書かずに中止しました。もう一度実行してください')
 
 output = pre_header_lines
 for header, entries in sections:
