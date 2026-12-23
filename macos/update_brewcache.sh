@@ -16,7 +16,10 @@ set -euo pipefail
 DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
 BREWFILE_CACHE="$DOTFILES_DIR/macos/Brewfile.cache"
 
-brew bundle dump --force --file="$BREWFILE_CACHE"
+# 第1引数で出力先を変えられる（sync_brewfile.sh が一時ファイルに使う）
+OUTPUT="${1:-$BREWFILE_CACHE}"
+
+brew bundle dump --force --file="$OUTPUT"
 
 # macOS の brew bundle dump は NFD で出力するため NFC に正規化する
 python3 -c "
@@ -26,6 +29,6 @@ with open(path, encoding='utf-8') as f:
     content = f.read()
 with open(path, 'w', encoding='utf-8') as f:
     f.write(unicodedata.normalize('NFC', content))
-" "$BREWFILE_CACHE"
+" "$OUTPUT"
 
-echo "Brewfile.cache updated."
+[[ "$OUTPUT" != "$BREWFILE_CACHE" ]] || echo "Brewfile.cache updated."

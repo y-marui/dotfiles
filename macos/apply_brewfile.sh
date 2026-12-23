@@ -83,14 +83,23 @@ cache_path, brewfile_path, local_path, delta_path = map(Path, sys.argv[1:])
 entry_pattern = re.compile(r'^(brew|cask|tap|mas|vscode) "([^"]+)"')
 
 
+def entry_key(line):
+    """mas は同名の別アプリがあるので id で照合する。"""
+    match = entry_pattern.match(line)
+    if not match:
+        return None
+    found = re.search(r"\bid:\s*(\d+)", line) if match.group(1) == "mas" else None
+    return ("mas-id", found.group(1)) if found else (match.group(1), match.group(2))
+
+
 def load_keys(path):
     keys = set()
     if not path.exists():
         return keys
     for line in path.read_text(encoding="utf-8").splitlines():
-        match = entry_pattern.match(line)
-        if match:
-            keys.add((match.group(1), match.group(2)))
+        key = entry_key(line)
+        if key:
+            keys.add(key)
     return keys
 
 
@@ -102,10 +111,9 @@ for path in (brewfile_path, local_path):
     if not path.exists():
         continue
     for line in path.read_text(encoding="utf-8").splitlines():
-        match = entry_pattern.match(line)
-        if not match:
+        key = entry_key(line)
+        if not key:
             continue
-        key = (match.group(1), match.group(2))
         if key in managed_keys:
             continue
         managed_keys.add(key)

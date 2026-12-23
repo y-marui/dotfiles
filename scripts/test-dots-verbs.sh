@@ -394,8 +394,9 @@ printf '# local\nmas "Local", id: 7\n' > "$LOCALFILE"
 run_dots brew sync
 check "同名アプリの id が dump にあれば --yes は不要" eq "$RC" 0
 check "同名アプリの id が dump にあれば置き換えない" contains "$(cat "$BREWFILE")" $'mas "Kept", id: 1\n'
+check "同名で id の違うアプリは追加する" contains "$(cat "$BREWFILE")" 'mas "Kept", id: 9'
 
-rm "$ROOT/macos/Brewfile.local"
+rm -f "$ROOT/macos/Brewfile.local"
 grep -v '^tap' "$STATE/brew_dump" > "$STATE/brew_dump.new"
 mv "$STATE/brew_dump.new" "$STATE/brew_dump"
 before="$(cat "$BREWFILE")"
@@ -405,6 +406,51 @@ check "見出し前の tap の削除予定を表示する" contains "$OUT" '[rem
 check "tap の削除に失敗した場合は Brewfile を変えない" eq "$(cat "$BREWFILE")" "$before"
 run_dots brew sync --yes
 check "brew sync --yes は dump にない tap を削除する" not_contains "$(cat "$BREWFILE")" 'tap "org/tools"'
+
+section "brew: mas は id で区別する"
+cat > "$BREWFILE" <<'BF'
+# ── 基本 ──────────────────────────────────────────────────────────────────────
+mas "Same", id: 1
+mas "Same", id: 2
+BF
+printf 'mas "Same", id: 3\n' > "$LOCALFILE"
+printf 'mas "Same", id: %s\n' 1 2 3 > "$STATE/brew_dump"
+for verb in merge sync; do
+  run_dots brew "$verb"
+  check "brew $verb は同名で id の違う2件を残す" \
+    eq "$(grep -c '^mas "Same"' "$BREWFILE")" 2
+  check "brew $verb は同名で id の違う Brewfile.local を残す" eq "$(cat "$LOCALFILE")" 'mas "Same", id: 3'
+done
+run_dots brew diff
+check "brew diff は同名でも id がそろえば差分なし" contains "$OUT" "No diff"
+
+printf 'mas "Same", id: %s\n' 1 8 9 > "$STATE/brew_dump"
+rm -f "$LOCALFILE"
+run_dots brew sync --yes
+check "対応が決まらない id は置き換えず、削除と追加にする" \
+  eq "$(grep '^mas' "$BREWFILE" | sort | tr '\n' ' ')" 'mas "Same", id: 1 mas "Same", id: 8 mas "Same", id: 9 '
+printf 'mas "Same", id: 1\n' > "$STATE/brew_dump"
+run_dots brew cache
+run_dots brew diff
+check "brew diff は同名で id の違う未導入を表示する" contains "$OUT" '[-files]  mas "Same", id: 8'
+
+# dump は1回だけ: 2回目以降に内容が変わる brew でも、確認した内容がそのまま書かれる
+cp "$STUBS/brew" "$WORK/brew.stub"
+cat > "$STUBS/brew" <<'STUB'
+#!/usr/bin/env bash
+[[ "$1 ${2:-}" == "bundle dump" ]] || exit 0
+for a in "$@"; do case "$a" in --file=*) f="${a#--file=}" ;; esac; done
+echo x >> "$STATE/dump_count"
+cp "$STATE/brew_dump" "$f"
+printf 'mas "Once", id: 2\n' > "$STATE/brew_dump"
+STUB
+printf '# ── 基本 ──\nmas "Once", id: 1\n' > "$BREWFILE"
+printf 'mas "Once", id: 1\n' > "$STATE/brew_dump"
+: > "$STATE/dump_count"
+run_dots brew sync
+check "brew sync は dump を1回だけ実行する" eq "$(wc -l < "$STATE/dump_count" | tr -d ' ')" 1
+check "brew sync は確認した dump の内容を書く" contains "$(cat "$BREWFILE")" 'mas "Once", id: 1'
+cp "$WORK/brew.stub" "$STUBS/brew"
 
 # ── copilot ───────────────────────────────────────────────────────────────────
 section "copilot: type を省略した MCP 一覧"
