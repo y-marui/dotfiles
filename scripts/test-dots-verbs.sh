@@ -23,10 +23,11 @@ STATE="$WORK/state"
 export HOME="$WORK/home"
 export STATE
 PRIVATE="$ROOT-private"
-mkdir -p "$ROOT/bin/unix" "$ROOT/npm" "$ROOT/pipx" "$ROOT/macos" "$PRIVATE/macos" "$STUBS" "$STATE" "$HOME"
+mkdir -p "$ROOT/bin/unix" "$ROOT/npm" "$ROOT/pipx" "$ROOT/macos" "$PRIVATE/macos" "$ROOT/scripts" "$STUBS" "$STATE" "$HOME"
 cp "$REPO/bin/unix/dots" "$REPO/bin/unix/_dots-verbs.sh" "$ROOT/bin/unix/"
 cp "$REPO"/npm/*.sh "$ROOT/npm/"
 cp "$REPO"/pipx/*.sh "$ROOT/pipx/"
+cp "$REPO/scripts/host-role.sh" "$ROOT/scripts/"
 cp "$REPO"/macos/*.sh "$REPO"/macos/*.py "$ROOT/macos/"
 export PATH="$STUBS:$PATH"
 DOTS="$ROOT/bin/unix/dots"
@@ -323,6 +324,49 @@ check "brew prune はインストールしない" not_contains "$(cat "$STATE/br
 : > "$STATE/brew_calls"
 run_dots brew apply --no-prune --dry-run
 check "brew apply --no-prune --dry-run は cleanup しない" not_contains "$(cat "$STATE/brew_calls")" "cleanup"
+
+section "brew: 既存の行を書き換えない"
+reset_brew
+cat > "$BREWFILE" <<'BF'
+# Brewfile
+
+tap "org/tools"
+
+# ── 基本 ──────────────────────────────────────────────────────────────────────
+brew "server", restart_service: :changed
+cask "org/tools/app"
+mas "Filled"
+BF
+# 末尾に改行のない行
+printf 'mas "Kept", id: 1' >> "$BREWFILE"
+cat > "$STATE/brew_dump" <<'BF'
+tap "org/tools"
+brew "server"
+brew "fresh"
+cask "org/tools/app", trusted: true
+mas "Filled", id: 2
+mas "Kept", id: 9
+BF
+for verb in merge sync; do
+  run_dots brew "$verb"
+  result="$(cat "$BREWFILE")"
+  check "brew $verb は成功する" eq "$RC" 0
+  check "brew $verb は見出し前の tap を残す" contains "$result" $'# Brewfile\n\ntap "org/tools"\n'
+  check "brew $verb は手書きのオプションを残す" contains "$result" 'brew "server", restart_service: :changed'
+  check "brew $verb は既存の行にオプションを足さない" not_contains "$result" "trusted"
+  check "brew $verb は id のない mas を補完する" contains "$result" 'mas "Filled", id: 2'
+  check "brew $verb は既存の mas id を変えない" contains "$result" $'mas "Kept", id: 1\n'
+done
+
+grep -v '^tap' "$STATE/brew_dump" > "$STATE/brew_dump.new"
+mv "$STATE/brew_dump.new" "$STATE/brew_dump"
+before="$(cat "$BREWFILE")"
+run_dots brew sync
+check "見出し前の tap の削除も --yes が必要" eq "$RC" 2
+check "見出し前の tap の削除予定を表示する" contains "$OUT" '[remove]    tap "org/tools"'
+check "tap の削除に失敗した場合は Brewfile を変えない" eq "$(cat "$BREWFILE")" "$before"
+run_dots brew sync --yes
+check "brew sync --yes は dump にない tap を削除する" not_contains "$(cat "$BREWFILE")" 'tap "org/tools"'
 
 # ── dock ──────────────────────────────────────────────────────────────────────
 section "dock: sync / merge"

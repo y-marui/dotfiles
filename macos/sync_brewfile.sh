@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # sync_brewfile.sh
-# Brewfile.dump（システム実態）と Brewfile（dotfiles管理）を完全一致させ、
+# Brewfile.dump（システム実態）と Brewfile（dotfiles管理）のエントリの過不足を解消し、
 # Brewfile.local（マシン固有パッケージ）も整合させる
 #
 # 動作:
 #   1. brew bundle dump で Brewfile.dump を最新化（システム実態）
 #   2. Brewfile.dump にないエントリを Brewfile から削除
 #   3. Brewfile.dump にあって Brewfile にないエントリを 未分類 セクションに追加
+#      両方にあるエントリは Brewfile の行を変えない（手書きのオプションを保持する。
+#      id: のない mas 行だけは dump の行で補完する）。tap も他のエントリと同じ扱い
 #   4. 全セクションのエントリをアルファベット順にソート
 #   5. 重複除去
 #   6. Brewfile.local を整合：
@@ -109,7 +111,8 @@ with open(BREWFILE_CACHE, encoding='utf-8') as f:
 
 # ── Brewfile を走査：既存エントリのうち cache にあるものだけ残す ─────────────
 with open(BREWFILE, encoding='utf-8') as f:
-    lines = f.readlines()
+    # 末尾に改行のない行も、並べ替え後に次の行と連結しないようにする
+    lines = [line.rstrip('\n') + '\n' for line in f]
 
 # セクション構造を維持しながら処理
 Section = list  # [(header_line, [entry_lines])]
@@ -139,13 +142,12 @@ while i < len(lines):
         if key in seen_keys:
             # 重複: 削除
             pass
-        elif key in dump_entries:
+        elif key in dump_entries or ADD_ONLY:
             seen_keys.add(key)
-            # Brewfile.dump の行（id つき等）で上書き
-            current_entries.append(dump_entries[key])
-        elif ADD_ONLY:
-            seen_keys.add(key)
-            current_entries.append(line)
+            if m.group(1) == 'mas' and 'id:' not in line:
+                line = dump_entries.get(key, line)
+            # 最初のセクション見出しより前の行（tap など）は、その位置に残す
+            (pre_header_lines if current_header is None else current_entries).append(line)
         else:
             removed += 1
             print(f'[remove]    {line.rstrip()}')
