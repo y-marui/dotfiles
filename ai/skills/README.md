@@ -37,8 +37,7 @@ Claude Code と Codex の両方で使える skill は `ai/skills/<skill-name>/SK
 ## Cloud Skills
 
 claude.aiのSkills（Capabilities）は、ローカルAgent Skillと同じ `SKILL.md` 形式で、
-Bash・WebFetch・同梱`scripts/`の実行が可能なサンドボックスを持つ（例:
-`weather-check` は同梱の `scripts/sunrise_sunset.py` をBash経由で実行している）。
+Bash・WebFetch・同梱`scripts/`の実行が可能なサンドボックスを持つ。
 持たないのは、GUIブラウザ操作（computer use・Claude in Chrome）と、実機のローカル
 ファイル・ローカル専用MCP（`gh`・`codex` 等のCLIをラップするstdio MCPサーバー等）
 への依存である。これらに依存しない `ai/skills/` skillは、そのままclaude.aiのSkillとしても
@@ -61,8 +60,7 @@ cloud skillが[Private Data](#private-data)パターン（`~/.identity/<name>.ya
 として読む）を併用する場合は注意する。cloud実行時はそのパスへアクセスできないため、
 `scheduled_tasks` が非空のskillでこれをそのまま同期すると、無人実行時に既定値が失われる。
 このため、cloud側だけファイル末尾に「Private Data (cloud-only)」節を追加して実値をまとめ、
-本文中の参照文言はその節を指す1文に置き換える（例: `weather-check` の地点、`morning-brief`
-の複数カレンダーID一覧）。cloud側のSkill本体はアカウント個人のプライベート設定でgitに乗らない
+本文中の参照文言はその節を指す1文に置き換える。cloud側のSkill本体はアカウント個人のプライベート設定でgitに乗らない
 ため、実値の保持を許容する。ローカル（`ai/skills/<name>/SKILL.md`、gitで公開管理）は
 `~/.identity/<name>.yaml` への参照文言のまま保ち、末尾セクションは持たせない。この形式の
 同期手順・衝突判定は `ai/claude/skills/sync-cloud-skills/`（特に「Private Data: When Local
@@ -82,10 +80,7 @@ skill本体に直接書かない。
 - サービスのアカウント名・カレンダーIDなどのリソース識別子・ジャンル対応表など、
   固定で小規模な設定データは `dotfiles-private` に置き、`links.conf` で
   `~/.identity/<service>-*.yaml` 等の固定パスへリンクする。skillはそのパスだけを読み、
-  中身のスキーマだけを前提にする（例: `weather-check` は `~/.identity/weather-location.yaml` の
-  `label`/`prefecture_code`/`area_code`/`latitude`/`longitude` を、`morning-brief` は
-  `~/.identity/morning-brief-calendars.yaml` の `key`/`label`/`calendar_id` を読む。
-  [workspace-toolbox](https://github.com/y-marui/workspace-toolbox) へ移した
+  中身のスキーマだけを前提にする（例: [workspace-toolbox](https://github.com/y-marui/workspace-toolbox) へ移した
   `bookmeter-add-want-to-read` は `~/.identity/bookmeter-accounts.yaml` を、
   `google-maps-add-saved-place` は `~/.identity/google-maps-account.yaml` を、
   同じ仕組みで読む）。

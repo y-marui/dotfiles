@@ -1,14 +1,3 @@
 {
-  "skills": [
-    {
-      "name": "weather-check",
-      "synced_hash": "35f1bd030ea4504d9a5dd064abf7f64c3e06cbd7428d0f9c8607629602d33dad",
-      "scheduled_tasks": []
-    },
-    {
-      "name": "morning-brief",
-      "synced_hash": "8823e2696aad64b890883cd07b32cdab55ac509071657ad2f08f5244cb0aa6dc",
-      "scheduled_tasks": []
-    }
-  ]
+  "skills": []
 }

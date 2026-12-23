@@ -64,8 +64,8 @@ make_remote() {
 PRIVATE_REMOTE="${BASE}/y-marui/dotfiles-private.git"
 make_remote "${PRIVATE_REMOTE}"
 mkdir -p "${PRIVATE_REMOTE}/identity"
-printf 'label: test\n' > "${PRIVATE_REMOTE}/identity/weather-location.yaml"
-printf 'all|identity/weather-location.yaml|.identity/weather-location.yaml\n' > "${PRIVATE_REMOTE}/links.conf"
+printf 'label: test\n' > "${PRIVATE_REMOTE}/identity/test-location.yaml"
+printf 'all|identity/test-location.yaml|.identity/test-location.yaml\n' > "${PRIVATE_REMOTE}/links.conf"
 git -C "${PRIVATE_REMOTE}" add -A
 git_quiet -C "${PRIVATE_REMOTE}" commit -m init
 
@@ -92,7 +92,7 @@ printf '%s\n' '{"model":"keep","hooks":{"SessionStart":[{"matcher":"startup","ho
 
 # 以前の setup が展開した、いまはリストにない skill と、dotfiles 管理外の skill。
 mkdir -p "${HOME_DIR}/.claude/skills/synced"
-ln -s "${DOTFILES}/ai/skills/morning-brief" "${HOME_DIR}/.claude/skills/morning-brief"
+ln -s "${DOTFILES}/ai/skills/docx-proofreading" "${HOME_DIR}/.claude/skills/docx-proofreading"
 
 # --- setup（トークンなし）を2回実行しても結果が変わらない ---
 run_bootstrap bash "${DOTFILES}/scripts/cloud-bootstrap.sh" setup > /dev/null
@@ -104,7 +104,7 @@ expect_link "${HOME_DIR}/.claude/rules/cloud-environment.md"
 for skill in grilling session-handoff session-finish; do
   [[ -f "${HOME_DIR}/.claude/skills/${skill}/SKILL.md" ]] || fail "skill missing: ${skill}"
 done
-expect_absent "${HOME_DIR}/.claude/skills/morning-brief"
+expect_absent "${HOME_DIR}/.claude/skills/docx-proofreading"
 expect_absent "${HOME_DIR}/.zshrc"
 expect_absent "${HOME_DIR}/.gitconfig"
 expect_absent "${HOME_DIR}/.claude/settings.json.cloud-orig"
@@ -119,7 +119,7 @@ settings="${HOME_DIR}/.claude/settings.json"
   || fail "sibling command in the same matcher was lost"
 [[ "$(jq '[.hooks.SessionStart[].hooks[].command] | map(select(contains("/old/"))) | length' "${settings}")" == "0" ]] \
   || fail "stale bootstrap hook was not replaced"
-expect_absent "${HOME_DIR}/.claude/skills/morning-brief"
+expect_absent "${HOME_DIR}/.claude/skills/docx-proofreading"
 [[ -d "${HOME_DIR}/.claude/skills/synced" ]] || fail "unmanaged skill dir was removed"
 
 # --- session（トークンあり） ---
@@ -132,7 +132,7 @@ output="$(run_bootstrap env \
 [[ "${output}" == *"private=ok"* && "${output}" == *"vault=ok"* ]] || fail "unexpected summary: ${output}"
 [[ "${output}" != *dummy-private* && "${output}" != *dummy-vault* ]] || fail "token leaked into output"
 [[ -f "${PRIVATE}/links.conf" ]] || fail "dotfiles-private was not cloned"
-expect_link "${HOME_DIR}/.identity/weather-location.yaml"
+expect_link "${HOME_DIR}/.identity/test-location.yaml"
 vault_dir="${HOME_DIR}/src/github.com/y-marui/obsidian-vault"
 [[ -d "${vault_dir}/.git" ]] || fail "vault was not cloned"
 # vault の push ガード: ai/cloud/* 以外は拒否し、ai/cloud/* は通す。

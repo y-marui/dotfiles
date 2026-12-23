@@ -50,8 +50,7 @@ python3 "${DOTFILES_DIR}/scripts/check-skill-naming.py"
 # cloud.json で claude.ai Skills 登録対象として宣言された skill は、
 # computer use（ブラウザGUI操作）やローカル専用MCP・ローカルファイルパスに
 # 依存しないことを確認する。claude.ai SkillsはBash・WebFetch・同梱scriptsの
-# 実行が可能なサンドボックスを持つため、それら自体は禁止しない
-# （実機のweather-check/scripts/sunrise_sunset.pyで確認済み）。
+# 実行が可能なサンドボックスを持つため、それら自体は禁止しない。
 CLOUD_MANIFEST="${DOTFILES_DIR}/ai/skills/cloud.json"
 if [[ -f "${CLOUD_MANIFEST}" ]]; then
   cloud_count=0
