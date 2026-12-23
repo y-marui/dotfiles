@@ -51,7 +51,7 @@ pre-commitで一致を検証する。動詞の意味は [docs/specification.md](
 - `--dry-run`: 何も変更せず、実行した場合の変更予定だけを表示する（brew・dock・shortcuts・npm・pipx・ghq・
   wingetが対象。ai系は未対応）
 - `--yes`: 宣言側の項目を削除する `sync` に必要（削除がなければ不要。brew・dock・shortcuts・npm・pipx・
-  ghqが対象）
+  ghqが対象。brewは `mas` の `id:` の置き換えにも必要）
 - `--summary` / `--exit-code`: `diff` 専用。`--summary` は差分の件数を1行で示し（aiの`diff`を除く）、
   `--exit-code` は差分があれば終了コード1を返す（既定は差分があっても0）
 - `--backup-dir DIR`: 削除・上書きの前に退避するディレクトリ（既定は `~/.dotfiles-backup/<timestamp>/`）

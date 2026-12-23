@@ -8,7 +8,9 @@
 #   2. Brewfile.dump にないエントリを Brewfile から削除
 #   3. Brewfile.dump にあって Brewfile にないエントリを 未分類 セクションに追加
 #      両方にあるエントリは Brewfile の行を変えない（手書きのオプションを保持する）。
-#      mas 行だけは dump の行を使う（名前で照合するため、id: の変化を取り込む。Brewfile.local も同じ）。
+#      mas は名前で照合する。同名で id: が違う場合は古い id と新しい id を表示し、
+#      sync は --yes があるときだけ置き換え、merge は記載の id を残す。
+#      id: のない mas 行は dump の行で補完する（いずれも Brewfile.local も同じ）。
 #      tap も他のエントリと同じ扱い
 #   4. 全セクションのエントリをアルファベット順にソート
 #   5. 重複除去
@@ -23,8 +25,8 @@
 # --dry-run:
 #   Brewfile / Brewfile.local / Brewfile.cache のいずれも書き換えず、変更予定だけを表示する
 # --yes:
-#   Brewfile / Brewfile.local から項目を削除する場合に必要（削除がなければ不要）。
-#   --add-only は削除しないので不要
+#   Brewfile / Brewfile.local から項目を削除するか mas の id を置き換える場合に必要
+#   （どちらもなければ不要）。--add-only はどちらもしないので不要
 #
 # 使い方:
 #   DOTFILES_DIR=~/dotfiles bash sync_brewfile.sh [--add-only] [--dry-run] [--yes]
@@ -60,15 +62,16 @@ export BREWFILE="$DOTFILES_DIR/macos/Brewfile"
 export BREWFILE_CACHE="$DOTFILES_DIR/macos/Brewfile.cache"
 export BREWFILE_LOCAL="$DOTFILES_DIR/macos/Brewfile.local"
 
-# ── 削除を伴う sync は --yes が必要（先に --dry-run で削除予定を確認する） ─────
+# ── 削除・id の置き換えを伴う sync は --yes が必要（先に --dry-run で確認する） ──
 # システムから削除済みのエントリを Brewfile / Brewfile.local から外すのが「削除」。
 # Brewfile.local から Brewfile への昇格に伴う重複除去はデータを失わないので対象外。
 if [[ "$ADD_ONLY" -eq 0 && "$DRY_RUN" -eq 0 && "$YES" -eq 0 ]]; then
   planned="$(bash "$0" --dry-run)"
-  removals="$(printf '%s\n' "$planned" | grep -E '^\[remove\]|^\[local remove\].*システムから削除済' || true)"
+  removals="$(printf '%s\n' "$planned" \
+    | grep -E '^\[remove\]|^\[local remove\].*システムから削除済|^\[(local )?update\]' || true)"
   if [[ -n "$removals" ]]; then
     printf '%s\n' "$removals"
-    echo "error: Brewfile / Brewfile.local から上記のエントリを削除します。実行するには --yes を付けてください" >&2
+    echo "error: Brewfile / Brewfile.local で上記の削除・id の置き換えをします。実行するには --yes を付けてください" >&2
     echo "  （削除せず追加だけ行う場合は dots brew merge）" >&2
     exit 2
   fi
@@ -124,7 +127,17 @@ current_entries = []
 pre_header_lines = []  # セクション前のコメント・空行
 
 seen_keys = set()
-added = removed = 0
+added = removed = updated = 0
+
+# mas は同名のアプリがあり得るので、dump の id は名前ごとにすべて控える
+MAS_ID = re.compile(r'\bid:\s*(\d+)')
+dump_mas_ids = {}
+with open(BREWFILE_CACHE, encoding='utf-8') as f:
+    for line in f:
+        m = ENTRY_PAT.match(line)
+        found = MAS_ID.search(line)
+        if m and m.group(1) == 'mas' and found:
+            dump_mas_ids.setdefault(f'mas|{m.group(2)}', []).append(found.group(1))
 
 def flush_section():
     if current_header is not None:
@@ -145,9 +158,19 @@ while i < len(lines):
             pass
         elif key in dump_entries or ADD_ONLY:
             seen_keys.add(key)
-            # mas は名前で照合するので、id は実態（dump）に合わせる
-            if m.group(1) == 'mas':
-                line = dump_entries.get(key, line)
+            if m.group(1) == 'mas' and key in dump_mas_ids:
+                found = MAS_ID.search(line)
+                new_id = dump_mas_ids[key][-1]
+                if found is None:
+                    line = dump_entries[key]
+                elif found.group(1) not in dump_mas_ids[key]:
+                    change = f'mas "{m.group(2)}": id {found.group(1)} -> {new_id}'
+                    if ADD_ONLY:
+                        print(f'[differs]   {change} (記載の id を維持)')
+                    else:
+                        print(f'[update]    {change}')
+                        line = line[:found.start(1)] + new_id + line[found.end(1):]
+                        updated += 1
             # 最初のセクション見出しより前の行（tap など）は、その位置に残す
             (pre_header_lines if current_header is None else current_entries).append(line)
         else:
@@ -215,6 +238,8 @@ if not DRY_RUN:
         f.writelines(output)
 
 label = "merged" if ADD_ONLY else "synced"
+if updated:
+    label += f' (~{updated} updated)'
 print(f'\nBrewfile {label}: +{added} added / -{removed} removed' + (' (dry-run: 変更していません)' if DRY_RUN else ''))
 PYEOF
 
@@ -246,6 +271,15 @@ def load_entries(path):
 dump_entries = load_entries(BREWFILE_CACHE)
 main_keys = load_entries(BREWFILE)
 
+MAS_ID = re.compile(r'\bid:\s*(\d+)')
+dump_mas_ids = {}
+with open(BREWFILE_CACHE, encoding='utf-8') as f:
+    for line in f:
+        m = ENTRY_PAT.match(line)
+        found = MAS_ID.search(line)
+        if m and m.group(1) == 'mas' and found:
+            dump_mas_ids.setdefault(f'mas|{m.group(2)}', []).append(found.group(1))
+
 with open(BREWFILE_LOCAL, encoding='utf-8') as f:
     lines = f.readlines()
 
@@ -264,9 +298,19 @@ for line in lines:
         print(f'[local remove] {line.rstrip()} (Brewfile に昇格済)')
         removed += 1
     else:
-        # Brewfile と同じく、mas の id は実態（dump）に合わせる
-        if m.group(1) == 'mas':
-            line = dump_entries.get(key, line)
+        # mas の id の扱いは Brewfile と同じ
+        if m.group(1) == 'mas' and key in dump_mas_ids:
+            found = MAS_ID.search(line)
+            new_id = dump_mas_ids[key][-1]
+            if found is None:
+                line = dump_entries[key]
+            elif found.group(1) not in dump_mas_ids[key]:
+                change = f'mas "{m.group(2)}": id {found.group(1)} -> {new_id}'
+                if ADD_ONLY:
+                    print(f'[local differs] {change} (記載の id を維持)')
+                else:
+                    print(f'[local update] {change}')
+                    line = line[:found.start(1)] + new_id + line[found.end(1):]
         new_lines.append(line)
 
 # 末尾の余分な空行をすべて除去

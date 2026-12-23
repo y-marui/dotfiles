@@ -162,7 +162,9 @@ pipx は、各仮想環境を作成した基底 Python の実体パス・バー�
   削除する場合（システムから削除済みのもの）は `--yes` が必要で、`Brewfile.local` から `Brewfile`
   への昇格に伴う重複除去は削除として扱わない。`--dry-run` はキャッシュも管理ファイルも書き換えない。
   `sync` / `merge` はエントリの追加と削除（と重複除去・並べ替え）だけを行い、既存の行は書き換えない
-  （`restart_service:` などの手書きのオプションを保持する）。ただし `mas` 行は `brew bundle dump` の行を使い、`id:` を実態に合わせる（`Brewfile.local` も同じ）。
+  （`restart_service:` などの手書きのオプションを保持する）。`mas` は名前で照合し、同名で `id:` が違う場合は
+  古い `id:` と新しい `id:` を表示する（`--dry-run` を含む）。`sync` は `--yes` があるときだけ置き換え、
+  `merge` は記載の `id:` を残す。`id:` のない `mas` 行は補完する（いずれも `Brewfile.local` も同じ）。
   `tap` も他のエントリと同じく、`brew bundle dump` になければ削除対象になる
 - **dock**: `sync` は `dockfile` を実機と完全一致させ、他マシン由来の項目（実機に存在しない
   アプリ）も削除する。削除が1件でもあれば `--yes` が必要。`merge` は他マシン由来の項目を保持して
@@ -189,7 +191,7 @@ pipx は、各仮想環境を作成した基底 Python の実体パス・バー�
 
 すべてのドメインで、commands.mdの表の「未実装」はなくなった。`--dry-run` は ai 系を除く全ドメイン、
 `--yes` は宣言側の項目を削除する `sync` を持つ全ドメイン（brew・dock・shortcuts・npm・pipx・ghq）が
-受け付ける。ai 系（claude・codex・copilot）の `apply` / `prune` は `--dry-run` を受け付けない。
+受け付ける（brew は `mas` の `id:` の置き換えにも必要）。ai 系（claude・codex・copilot）の `apply` / `prune` は `--dry-run` を受け付けない。
 
 ### ghq / winget
 

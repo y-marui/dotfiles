@@ -350,20 +350,50 @@ mas "Kept", id: 9
 mas "Local", id: 7
 BF
 cp "$BREWFILE" "$WORK/Brewfile.fixture"
-for verb in merge sync; do
+LOCALFILE="$ROOT/macos/Brewfile.local"
+reset_mas() {
   cp "$WORK/Brewfile.fixture" "$BREWFILE"
-  printf '# local\nmas "Local", id: 3\n' > "$ROOT/macos/Brewfile.local"
-  run_dots brew "$verb"
+  printf '# local\nmas "Local", id: 3\n' > "$LOCALFILE"
+}
+check_kept_lines() {
+  local result
   result="$(cat "$BREWFILE")"
-  check "brew $verb は成功する" eq "$RC" 0
-  check "brew $verb は見出し前の tap を残す" contains "$result" $'# Brewfile\n\ntap "org/tools"\n'
-  check "brew $verb は手書きのオプションを残す" contains "$result" 'brew "server", restart_service: :changed'
-  check "brew $verb は既存の行にオプションを足さない" not_contains "$result" "trusted"
-  check "brew $verb は id のない mas を補完する" contains "$result" 'mas "Filled", id: 2'
-  check "brew $verb は mas の id を dump に合わせる" contains "$result" $'mas "Kept", id: 9\n'
-  check "brew $verb は Brewfile.local の mas の id も合わせる" \
-    eq "$(cat "$ROOT/macos/Brewfile.local")" $'# local\nmas "Local", id: 7'
-done
+  check "brew $1 は成功する" eq "$RC" 0
+  check "brew $1 は見出し前の tap を残す" contains "$result" $'# Brewfile\n\ntap "org/tools"\n'
+  check "brew $1 は手書きのオプションを残す" contains "$result" 'brew "server", restart_service: :changed'
+  check "brew $1 は既存の行にオプションを足さない" not_contains "$result" "trusted"
+  check "brew $1 は id のない mas を補完する" contains "$result" 'mas "Filled", id: 2'
+}
+
+reset_mas
+run_dots brew merge
+check_kept_lines merge
+check "brew merge は mas の id の違いを表示する" contains "$OUT" '[differs]   mas "Kept": id 1 -> 9'
+check "brew merge は記載の mas の id を残す" contains "$(cat "$BREWFILE")" $'mas "Kept", id: 1\n'
+check "brew merge は Brewfile.local の違いを表示する" contains "$OUT" '[local differs] mas "Local": id 3 -> 7'
+check "brew merge は Brewfile.local の id を残す" eq "$(cat "$LOCALFILE")" $'# local\nmas "Local", id: 3'
+
+reset_mas
+run_dots brew sync --dry-run
+check "brew sync --dry-run は mas の新旧 id を表示する" contains "$OUT" '[update]    mas "Kept": id 1 -> 9'
+check "brew sync --dry-run は Brewfile.local の新旧 id を表示する" contains "$OUT" '[local update] mas "Local": id 3 -> 7'
+run_dots brew sync
+check "mas の id の置き換えは --yes が必要" eq "$RC" 2
+check "--yes なしの失敗は新旧 id を表示する" contains "$OUT" 'mas "Local": id 3 -> 7'
+check "--yes なしでは Brewfile を変えない" eq "$(cat "$BREWFILE")" "$(cat "$WORK/Brewfile.fixture")"
+check "--yes なしでは Brewfile.local を変えない" eq "$(cat "$LOCALFILE")" $'# local\nmas "Local", id: 3'
+run_dots brew sync --yes
+check_kept_lines "sync --yes"
+check "brew sync --yes は mas の id を置き換える" contains "$(cat "$BREWFILE")" $'mas "Kept", id: 9\n'
+check "brew sync --yes は Brewfile.local の id も置き換える" eq "$(cat "$LOCALFILE")" $'# local\nmas "Local", id: 7'
+
+# dump に同名で id の違うアプリが2つあり、記載の id がその一方なら変化ではない
+printf 'mas "Kept", id: 1\n' >> "$STATE/brew_dump"
+reset_mas
+printf '# local\nmas "Local", id: 7\n' > "$LOCALFILE"
+run_dots brew sync
+check "同名アプリの id が dump にあれば --yes は不要" eq "$RC" 0
+check "同名アプリの id が dump にあれば置き換えない" contains "$(cat "$BREWFILE")" $'mas "Kept", id: 1\n'
 
 rm "$ROOT/macos/Brewfile.local"
 grep -v '^tap' "$STATE/brew_dump" > "$STATE/brew_dump.new"
