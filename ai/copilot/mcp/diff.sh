@@ -40,8 +40,10 @@ other_sources = sorted(
 
 
 def matches(wanted, current):
+    # copilot mcp list --json は local サーバーの type を省略することがある
+    current_type = current.get("type") or ("local" if current.get("command") else None)
     return (
-        current.get("type") == wanted["type"]
+        current_type == wanted["type"]
         and current.get("command") == wanted.get("command")
         and current.get("args", []) == wanted.get("args", [])
         and current.get("tools", ["*"]) == wanted.get("tools", ["*"])

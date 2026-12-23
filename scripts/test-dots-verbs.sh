@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # dots の動詞契約（bin/unix/_dots-verbs.sh のテーブル、N/A・未実装・オプションゲート、
 # npm / pipx の apply・prune・sync・merge の --dry-run・--no-prune・--yes、
-# brew の sync・merge・prune、dock の sync・merge、shortcuts の適用計画、diff --exit-code）の回帰テスト。
+# brew の sync・merge・prune、dock の sync・merge、shortcuts の適用計画、diff --exit-code、
+# copilot の MCP 比較）の回帰テスト。
 #
 # dots 本体と各ドメインのスクリプトを一時ディレクトリへコピーし、npm・pipx・brew・dockutil・
-# mysides コマンドはスタブに差し替えて検証する。実環境のパッケージ・宣言ファイル・
+# mysides・copilot コマンドはスタブに差し替えて検証する。実環境のパッケージ・宣言ファイル・
 # ~/.dotfiles-backup には一切影響しない。ネットワークアクセスも行わない。
 set -euo pipefail
 
@@ -367,6 +368,36 @@ check "見出し前の tap の削除予定を表示する" contains "$OUT" '[rem
 check "tap の削除に失敗した場合は Brewfile を変えない" eq "$(cat "$BREWFILE")" "$before"
 run_dots brew sync --yes
 check "brew sync --yes は dump にない tap を削除する" not_contains "$(cat "$BREWFILE")" 'tap "org/tools"'
+
+# ── copilot ───────────────────────────────────────────────────────────────────
+section "copilot: type を省略した MCP 一覧"
+mkdir -p "$ROOT/ai/copilot/mcp"
+cp "$REPO"/ai/copilot/mcp/*.sh "$ROOT/ai/copilot/mcp/"
+printf '[{"name":"srv","type":"local","command":"srv","args":["serve"],"tools":["*"]}]\n' \
+  > "$ROOT/ai/copilot/mcp/servers.json"
+cat > "$STUBS/copilot" <<'STUB'
+#!/usr/bin/env bash
+if [[ "$1 $2" == "mcp list" ]]; then
+  cat "$STATE/copilot_list"
+else
+  echo "$*" >> "$STATE/copilot_calls"
+fi
+STUB
+chmod +x "$STUBS/copilot"
+set_copilot() { printf '{"mcpServers":{"srv":{"source":"user","args":["serve"],"tools":["*"]%s}}}\n' "$1" > "$STATE/copilot_list"; }
+
+: > "$STATE/copilot_calls"
+set_copilot ',"command":"srv"'
+run_dots copilot diff --exit-code
+check "type がなく command があれば一致する" eq "$RC" 0
+run_dots copilot apply --mcp-only --no-prune
+check "一致する MCP は再登録しない" eq "$RC:$(cat "$STATE/copilot_calls")" "0:"
+set_copilot ',"command":"srv","type":"http"'
+run_dots copilot diff --exit-code
+check "異なる type は不一致" contains "$OUT" "[~config]  srv"
+set_copilot ''
+run_dots copilot diff --exit-code
+check "type も command もなければ不一致" contains "$OUT" "[~config]  srv"
 
 # ── dock ──────────────────────────────────────────────────────────────────────
 section "dock: sync / merge"
