@@ -88,7 +88,7 @@ def entry_key(line):
     match = entry_pattern.match(line)
     if not match:
         return None
-    found = re.search(r"\bid:\s*(\d+)", line) if match.group(1) == "mas" else None
+    found = re.search(r'^mas "[^"]*",\s*id:\s*(\d+)', line) if match.group(1) == "mas" else None
     return ("mas-id", found.group(1)) if found else (match.group(1), match.group(2))
 
 
@@ -172,7 +172,7 @@ if [[ $NO_CLEANUP -eq 0 ]] && command -v mas &>/dev/null && [[ $DIFF_ONLY -eq 0 
   echo ""
   echo "==> Checking for mas apps not in Brewfile..."
   # Brewfile(s) に記載されている mas ID を収集
-  brewfile_ids=$(grep -h '^mas ' "$COMBINED" | grep -oE 'id: [0-9]+' | grep -oE '[0-9]+' || true)
+  brewfile_ids=$(sed -n 's/^mas "[^"]*",[[:space:]]*id:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$COMBINED")
   # インストール済み mas アプリと照合
   unmanaged=""
   while IFS= read -r line; do

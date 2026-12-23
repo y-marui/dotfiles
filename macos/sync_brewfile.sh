@@ -7,6 +7,9 @@
 #   1. brew bundle dump を1回だけ実行して Brewfile.dump（システム実態）を作る。
 #      --yes の確認と書き込みは、同じ dump と同じ時点の Brewfile / Brewfile.local を使う。
 #      書き込み前にどちらかが変更されていれば、何も書かずに中止する
+#      同時実行はロックで防ぐ。置き換えは元ファイルを <名前>.sync-orig に退避して照合し、
+#      新しい内容は既存ファイルを上書きしない方法で置く。途中で保存を検知した場合は
+#      .sync-orig を残すので、内容を確認して取り込んでから削除する
 #   2. Brewfile.dump にないエントリを Brewfile から削除
 #   3. Brewfile.dump にあって Brewfile にないエントリを 未分類 セクションに追加
 #      両方にあるエントリは Brewfile の行を変えない（手書きのオプションを保持する）。
@@ -66,8 +69,33 @@ export BREWFILE_CACHE="$DOTFILES_DIR/macos/Brewfile.cache"
 export BREWFILE_LOCAL="$DOTFILES_DIR/macos/Brewfile.local"
 
 # ── システム実態の dump は1回だけ。--yes の確認と書き込みで同じものを使う ──────
+LOCK_DIR="$DOTFILES_DIR/macos/.brewfile-sync.lock"
+LOCKED=0
+WORK_DIR=""
+cleanup() {
+  if [[ -n "$WORK_DIR" ]]; then
+    rm -f "$WORK_DIR/Brewfile.dump" "$WORK_DIR/Brewfile" "$WORK_DIR/Brewfile.local"
+    rmdir "$WORK_DIR"
+  fi
+  [[ "$LOCKED" -eq 0 ]] || rmdir "$LOCK_DIR"
+}
+trap cleanup EXIT
+if [[ "$DRY_RUN" -eq 0 ]]; then
+  if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+    echo "error: 別の sync / merge が実行中です。実行していなければ $LOCK_DIR を削除してください" >&2
+    exit 1
+  fi
+  LOCKED=1
+  for declared in "$BREWFILE" "$BREWFILE_LOCAL"; do
+    # 置き換えはシンボリックリンクの実体に対して行うので、退避ファイルも実体の隣を見る
+    leftover="$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$declared").sync-orig"
+    if [[ -e "$leftover" ]]; then
+      echo "error: 前回の退避ファイルがあります。内容を確認して取り込んでから削除してください: $leftover" >&2
+      exit 1
+    fi
+  done
+fi
 WORK_DIR="$(mktemp -d)"
-trap 'rm -f "$WORK_DIR/Brewfile.dump" "$WORK_DIR/Brewfile" "$WORK_DIR/Brewfile.local"; rmdir "$WORK_DIR"' EXIT
 DUMP_FILE="$WORK_DIR/Brewfile.dump"
 bash "$DOTFILES_DIR/macos/update_brewcache.sh" "$DUMP_FILE"
 
@@ -80,6 +108,8 @@ run_sync() {
   BREWFILE_DUMP="$DUMP_FILE" SNAPSHOT_DIR="$WORK_DIR" python3 << 'PYEOF'
 import os
 import re
+import shutil
+import sys
 
 BREWFILE       = os.environ['BREWFILE']
 BREWFILE_DUMP  = os.environ['BREWFILE_DUMP']
@@ -90,7 +120,8 @@ ADD_ONLY       = os.environ.get('ADD_ONLY') == '1'
 DRY_RUN        = os.environ.get('DRY_RUN') == '1'
 
 ENTRY_PAT    = re.compile(r'^(brew|cask|tap|mas|vscode) "([^"]+)"')
-MAS_ID       = re.compile(r'\bid:\s*(\d+)')
+# 名前やコメントの中の「id: 数字」を拾わないよう、名前の直後の id: だけを読む
+MAS_ID       = re.compile(r'^mas "[^"]*",\s*id:\s*(\d+)')
 SECTION_PAT  = re.compile(r'^# ──')
 TYPE_ORDER   = {'brew': 0, 'cask': 1, 'tap': 2, 'mas': 3, 'vscode': 4}
 UNCLASSIFIED = '# ── 未分類 ────────────────────────────────────────────────────────────────────'
@@ -254,13 +285,8 @@ def sort_section(entries):
 
 
 # ── 書き戻し ─────────────────────────────────────────────────────────────────
-def write(path, content):
-    # 末尾の余分な空行をすべて除去
-    while content and content[-1] == '\n':
-        content.pop()
-    if not DRY_RUN:
-        with open(path, 'w', encoding='utf-8') as f:
-            f.writelines(content)
+CHANGED = ('error: 実行中に Brewfile / Brewfile.local が変更されたため、'
+           '何も書かずに中止しました。もう一度実行してください')
 
 
 def content_of(path):
@@ -271,16 +297,65 @@ def content_of(path):
         return None
 
 
-if not DRY_RUN and (content_of(BREWFILE) != content_of(SNAPSHOT)
-                    or content_of(BREWFILE_LOCAL) != content_of(SNAPSHOT_LOCAL)):
-    raise SystemExit('error: 実行中に Brewfile / Brewfile.local が変更されたため、'
-                     '何も書かずに中止しました。もう一度実行してください')
+def render(content):
+    # 末尾の余分な空行をすべて除去
+    while content and content[-1] == '\n':
+        content.pop()
+    return ''.join(content).encode('utf-8')
+
+
+def publish(targets):
+    """[(path, 読んだ時点の内容, 新しい内容)] を、後から保存された内容を消さずに置き換える。"""
+    targets = [(os.path.realpath(p), old, new) for p, old, new in targets if old != new]
+    moved, published = [], set()
+    try:
+        for path, _, new in targets:
+            with open(path + '.sync-new', 'wb') as f:
+                f.write(new)
+            shutil.copymode(path, path + '.sync-new')
+        # 先に全部を退避して照合する。退避した中身が違えば、直前に保存されている
+        for path, old, _ in targets:
+            os.rename(path, path + '.sync-orig')
+            moved.append(path)
+            if content_of(path + '.sync-orig') != old:
+                raise SystemExit(CHANGED)
+        for path, _, _ in targets:
+            try:
+                os.link(path + '.sync-new', path)  # 既にあれば失敗する（上書きしない）
+            except FileExistsError:
+                raise SystemExit(f'error: 書き込み中に {path} が保存されたため中止しました。'
+                                 f'置き換え前の内容は {path}.sync-orig にあります')
+            published.add(path)
+    except BaseException:
+        for path in moved:
+            if path not in published and not os.path.exists(path):
+                os.rename(path + '.sync-orig', path)
+        raise
+    finally:
+        for path, _, _ in targets:
+            if os.path.exists(path + '.sync-new'):
+                os.remove(path + '.sync-new')
+    for path, old, _ in targets:
+        if content_of(path + '.sync-orig') == old:
+            os.remove(path + '.sync-orig')
+        else:
+            print(f'warning: 置き換え中に {path} へ書き込みがありました。'
+                  f'{path}.sync-orig の内容を確認してください', file=sys.stderr)
+
 
 output = pre_header_lines
 for header, entries in sections:
     output.append(header)
     output.extend(sort_section(entries))
-write(BREWFILE, output)
+
+if not DRY_RUN:
+    if (content_of(BREWFILE) != content_of(SNAPSHOT)
+            or content_of(BREWFILE_LOCAL) != content_of(SNAPSHOT_LOCAL)):
+        raise SystemExit(CHANGED)
+    targets = [(BREWFILE, content_of(SNAPSHOT), render(output))]
+    if local_lines is not None:
+        targets.append((BREWFILE_LOCAL, content_of(SNAPSHOT_LOCAL), render(local_output)))
+    publish(targets)
 
 suffix = ' (dry-run: 変更していません)' if DRY_RUN else ''
 label = 'merged' if ADD_ONLY else 'synced'
@@ -289,7 +364,6 @@ if updated:
 print(f'\nBrewfile {label}: +{added} added / -{removed} removed{suffix}')
 
 if local_lines is not None:
-    write(BREWFILE_LOCAL, local_output)
     print(f'Brewfile.local synced: -{local_removed} removed{suffix}')
 PYEOF
 }

@@ -44,7 +44,7 @@ def load_entries(path):
                 m = ENTRY_PAT.match(line)
                 if m:
                     # mas は同名の別アプリがあるので id で照合する
-                    found = re.search(r'\\bid:\\s*(\\d+)', line) if m.group(1) == 'mas' else None
+                    found = re.search(r'^mas "[^"]*",\\s*id:\\s*(\\d+)', line) if m.group(1) == 'mas' else None
                     key = f'mas-id|{found.group(1)}' if found else f'{m.group(1)}|{m.group(2)}'
                     entries[key] = line.rstrip()
     except FileNotFoundError:
