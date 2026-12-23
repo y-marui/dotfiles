@@ -50,7 +50,14 @@ plugins = [
         "installPolicy": "AVAILABLE",
     },
     {
-        "id": "local-default@openai-bundled",
+        "id": "bundled@openai-bundled",
+        "name": "bundled",
+        "source": {"type": "local"},
+        "installed": True,
+        "installPolicy": "AVAILABLE",
+    },
+    {
+        "id": "local-default@fixture-marketplace",
         "name": "local-default",
         "source": {"type": "local"},
         "installed": True,
@@ -107,26 +114,31 @@ run_diff() {
 printf '{"plugins": []}\n' > "$PLUGINS_FILE"
 run_diff
 check "unmanaged remote plugin is reported" contains "$OUTPUT" "[+actual]  user-remote@openai-curated-remote"
-check "local plugin remains tracked even with the default policy" contains "$OUTPUT" "[+actual]  local-default@openai-bundled"
+check "local plugin remains tracked even with the default policy" contains "$OUTPUT" "[+actual]  local-default@fixture-marketplace"
 check "remote default plugin is omitted from diff" not_contains "$OUTPUT" "work-pets@openai-curated-remote"
+check "bundled plugin is omitted from diff" not_contains "$OUTPUT" "bundled@openai-bundled"
 check "diff exits 1 for tracked differences" test "$RC" -eq 1
 
 run_diff --summary
 check "summary excludes the remote default plugin" test "$OUTPUT" = "+2 actual のみ"
 check "summary exits 1 for tracked differences" test "$RC" -eq 1
 
-printf '%s\n' '{' '  "plugins": [' '    "local-default@openai-bundled",' '    "user-remote@openai-curated-remote",' '    "work-pets@openai-curated-remote"' '  ]' '}' > "$PLUGINS_FILE"
+printf '%s\n' '{' '  "plugins": [' '    "local-default@fixture-marketplace",' '    "user-remote@openai-curated-remote",' '    "work-pets@openai-curated-remote",' '    "bundled@openai-bundled",' '    "removed@openai-bundled"' '  ]' '}' > "$PLUGINS_FILE"
 run_diff
-check "declared remote default plugin is outside comparison" contains "$OUTPUT" "No diff:"
+check "declared Codex-managed plugins are outside comparison" contains "$OUTPUT" "No diff:"
 check "matching tracked plugins exit 0" test "$RC" -eq 0
+
+run_diff apply
+check "apply ignores a bundled plugin no longer available" test "$RC" -eq 0
 
 printf '{"plugins": []}\n' > "$PLUGINS_FILE"
 : > "$FAKE_CODEX_LOG"
 run_diff prune
 calls="$(cat "$FAKE_CODEX_LOG")"
 check "prune removes an undeclared user remote plugin" contains "$calls" "plugin/uninstall user-remote@openai-curated-remote"
-check "prune removes an undeclared local plugin" contains "$calls" "plugin remove local-default@openai-bundled"
+check "prune removes an undeclared local plugin" contains "$calls" "plugin remove local-default@fixture-marketplace"
 check "prune does not remove a remote default plugin" not_contains "$calls" "work-pets@openai-curated-remote"
+check "prune does not remove a bundled plugin" not_contains "$calls" "bundled@openai-bundled"
 check "prune exits 0" test "$RC" -eq 0
 
 echo

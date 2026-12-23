@@ -1,11 +1,7 @@
 {
   "plugins": [
     "app-6a3c407853888191beddc2151c2b6f8b@openai-curated-remote",
-    "browser@openai-bundled",
-    "chrome@openai-bundled",
     "cloud-environment@openai-curated-remote",
-    "codex-app-tools@openai-bundled",
-    "computer-use@openai-bundled",
     "documents@openai-primary-runtime",
     "github@openai-curated-remote",
     "gmail@openai-curated-remote",
@@ -16,8 +12,6 @@
     "plugin-management@openai-curated-remote",
     "presentations@openai-primary-runtime",
     "spreadsheets@openai-primary-runtime",
-    "template-creator@openai-primary-runtime",
-    "unified-computer-use@openai-bundled",
-    "visualize@openai-bundled"
+    "template-creator@openai-primary-runtime"
   ]
 }
