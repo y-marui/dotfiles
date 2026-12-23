@@ -138,7 +138,14 @@ def uninstall_plugin(server, plugin_id, plugin):
     subprocess.run(["codex", "plugin", "remove", plugin_id], check=True)
 
 
-def is_codex_managed(plugin):
+# openai-bundled はアプリ同梱で、導入と更新は Codex アプリが行う。
+def is_bundled(plugin_id):
+    return plugin_id.endswith("@openai-bundled")
+
+
+def is_codex_managed(plugin_id, plugin):
+    if is_bundled(plugin_id):
+        return True
     source = plugin.get("source", {})
     source_type = source.get("type", source.get("source"))
     return (
@@ -147,7 +154,12 @@ def is_codex_managed(plugin):
     )
 
 with open(plugins_path, encoding="utf-8") as file:
-    declared = set(json.load(file).get("plugins", []))
+    # 同梱から消えた plugin が宣言に残っていても apply で失敗しないよう、ID でも除く。
+    declared = {
+        plugin_id
+        for plugin_id in json.load(file).get("plugins", [])
+        if not is_bundled(plugin_id)
+    }
 
 server = AppServer()
 try:
@@ -155,7 +167,7 @@ try:
     codex_managed = {
         plugin_id
         for plugin_id, (_, plugin) in available.items()
-        if is_codex_managed(plugin)
+        if is_codex_managed(plugin_id, plugin)
     }
     declared -= codex_managed
     actual = {

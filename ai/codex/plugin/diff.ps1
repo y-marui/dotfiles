@@ -140,21 +140,30 @@ function Uninstall-Plugin {
     Invoke-NativeVisible -Command 'codex' -Arguments @('plugin', 'remove', $PluginId)
 }
 
-# Codex 自身が既定で入れる remote plugin は宣言の対象外にする。
-function Test-CodexManaged {
-    param($Plugin)
+# openai-bundled はアプリ同梱で、導入と更新は Codex アプリが行う。
+function Test-BundledPlugin {
+    param([string]$PluginId)
+    return $PluginId.EndsWith('@openai-bundled')
+}
 
+# 同梱 plugin と、Codex 自身が既定で入れる remote plugin は宣言の対象外にする。
+function Test-CodexManaged {
+    param([string]$PluginId, $Plugin)
+
+    if (Test-BundledPlugin $PluginId) { return $true }
     $source = Get-Value $Plugin 'source' @{}
     $sourceType = Get-Value $source 'type' (Get-Value $source 'source' $null)
     return $sourceType -eq 'remote' -and (Get-Value $Plugin 'installPolicy' $null) -eq 'INSTALLED_BY_DEFAULT'
 }
 
-$declared = [string[]]@(Get-Value (Read-JsonFile -Path $pluginsFile) 'plugins' @())
+# 同梱から消えた plugin が宣言に残っていても apply で失敗しないよう、ID でも除く。
+$declared = [string[]]@(@(Get-Value (Read-JsonFile -Path $pluginsFile) 'plugins' @()) |
+        Where-Object { -not (Test-BundledPlugin $_) })
 
 $server = [AppServer]::new()
 try {
     $available = Get-AvailablePlugins -Server $server
-    $codexManaged = [string[]]@($available.Keys | Where-Object { Test-CodexManaged $available[$_].Plugin })
+    $codexManaged = [string[]]@($available.Keys | Where-Object { Test-CodexManaged $_ $available[$_].Plugin })
     $declared = [string[]]@(Get-SetDifference -A $declared -B $codexManaged)
     $actual = [string[]]@($available.Keys | Where-Object {
             (Get-Value $available[$_].Plugin 'installed' $false) -and $_ -notin $codexManaged
