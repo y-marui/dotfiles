@@ -356,7 +356,7 @@ for verb in merge sync; do
   check "brew $verb は手書きのオプションを残す" contains "$result" 'brew "server", restart_service: :changed'
   check "brew $verb は既存の行にオプションを足さない" not_contains "$result" "trusted"
   check "brew $verb は id のない mas を補完する" contains "$result" 'mas "Filled", id: 2'
-  check "brew $verb は既存の mas id を変えない" contains "$result" $'mas "Kept", id: 1\n'
+  check "brew $verb は mas の id を dump に合わせる" contains "$result" $'mas "Kept", id: 9\n'
 done
 
 grep -v '^tap' "$STATE/brew_dump" > "$STATE/brew_dump.new"

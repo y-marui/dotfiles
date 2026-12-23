@@ -7,8 +7,9 @@
 #   1. brew bundle dump で Brewfile.dump を最新化（システム実態）
 #   2. Brewfile.dump にないエントリを Brewfile から削除
 #   3. Brewfile.dump にあって Brewfile にないエントリを 未分類 セクションに追加
-#      両方にあるエントリは Brewfile の行を変えない（手書きのオプションを保持する。
-#      id: のない mas 行だけは dump の行で補完する）。tap も他のエントリと同じ扱い
+#      両方にあるエントリは Brewfile の行を変えない（手書きのオプションを保持する）。
+#      mas 行だけは dump の行を使う（名前で照合するため、id: の変化を取り込む）。
+#      tap も他のエントリと同じ扱い
 #   4. 全セクションのエントリをアルファベット順にソート
 #   5. 重複除去
 #   6. Brewfile.local を整合：
@@ -144,7 +145,8 @@ while i < len(lines):
             pass
         elif key in dump_entries or ADD_ONLY:
             seen_keys.add(key)
-            if m.group(1) == 'mas' and 'id:' not in line:
+            # mas は名前で照合するので、id は実態（dump）に合わせる
+            if m.group(1) == 'mas':
                 line = dump_entries.get(key, line)
             # 最初のセクション見出しより前の行（tap など）は、その位置に残す
             (pre_header_lines if current_header is None else current_entries).append(line)
