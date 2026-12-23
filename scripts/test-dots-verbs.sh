@@ -347,8 +347,12 @@ brew "fresh"
 cask "org/tools/app", trusted: true
 mas "Filled", id: 2
 mas "Kept", id: 9
+mas "Local", id: 7
 BF
+cp "$BREWFILE" "$WORK/Brewfile.fixture"
 for verb in merge sync; do
+  cp "$WORK/Brewfile.fixture" "$BREWFILE"
+  printf '# local\nmas "Local", id: 3\n' > "$ROOT/macos/Brewfile.local"
   run_dots brew "$verb"
   result="$(cat "$BREWFILE")"
   check "brew $verb は成功する" eq "$RC" 0
@@ -357,8 +361,11 @@ for verb in merge sync; do
   check "brew $verb は既存の行にオプションを足さない" not_contains "$result" "trusted"
   check "brew $verb は id のない mas を補完する" contains "$result" 'mas "Filled", id: 2'
   check "brew $verb は mas の id を dump に合わせる" contains "$result" $'mas "Kept", id: 9\n'
+  check "brew $verb は Brewfile.local の mas の id も合わせる" \
+    eq "$(cat "$ROOT/macos/Brewfile.local")" $'# local\nmas "Local", id: 7'
 done
 
+rm "$ROOT/macos/Brewfile.local"
 grep -v '^tap' "$STATE/brew_dump" > "$STATE/brew_dump.new"
 mv "$STATE/brew_dump.new" "$STATE/brew_dump"
 before="$(cat "$BREWFILE")"

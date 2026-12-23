@@ -8,7 +8,7 @@
 #   2. Brewfile.dump にないエントリを Brewfile から削除
 #   3. Brewfile.dump にあって Brewfile にないエントリを 未分類 セクションに追加
 #      両方にあるエントリは Brewfile の行を変えない（手書きのオプションを保持する）。
-#      mas 行だけは dump の行を使う（名前で照合するため、id: の変化を取り込む）。
+#      mas 行だけは dump の行を使う（名前で照合するため、id: の変化を取り込む。Brewfile.local も同じ）。
 #      tap も他のエントリと同じ扱い
 #   4. 全セクションのエントリをアルファベット順にソート
 #   5. 重複除去
@@ -231,20 +231,20 @@ DRY_RUN         = os.environ.get('DRY_RUN') == '1'
 
 ENTRY_PAT = re.compile(r'^(brew|cask|tap|mas|vscode) "([^"]+)"')
 
-def load_keys(path):
-    keys = set()
+def load_entries(path):
+    entries = {}  # key -> full line
     try:
         with open(path, encoding='utf-8') as f:
             for line in f:
                 m = ENTRY_PAT.match(line)
                 if m:
-                    keys.add(f'{m.group(1)}|{m.group(2)}')
+                    entries[f'{m.group(1)}|{m.group(2)}'] = line
     except FileNotFoundError:
         pass
-    return keys
+    return entries
 
-dump_keys = load_keys(BREWFILE_CACHE)
-main_keys = load_keys(BREWFILE)
+dump_entries = load_entries(BREWFILE_CACHE)
+main_keys = load_entries(BREWFILE)
 
 with open(BREWFILE_LOCAL, encoding='utf-8') as f:
     lines = f.readlines()
@@ -257,13 +257,16 @@ for line in lines:
         new_lines.append(line)
         continue
     key = f'{m.group(1)}|{m.group(2)}'
-    if key not in dump_keys and not ADD_ONLY:
+    if key not in dump_entries and not ADD_ONLY:
         print(f'[local remove] {line.rstrip()} (システムから削除済)')
         removed += 1
     elif key in main_keys:
         print(f'[local remove] {line.rstrip()} (Brewfile に昇格済)')
         removed += 1
     else:
+        # Brewfile と同じく、mas の id は実態（dump）に合わせる
+        if m.group(1) == 'mas':
+            line = dump_entries.get(key, line)
         new_lines.append(line)
 
 # 末尾の余分な空行をすべて除去
