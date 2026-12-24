@@ -474,68 +474,16 @@ for target in "$BREWFILE" "$LOCALFILE"; do
 done
 rm -f "$STUBS/cp" "$LOCALFILE"
 
-# 照合の後、置き換えの瞬間の保存: os.rename / os.link に割り込む
-mkdir -p "$WORK/hook"
-cat > "$WORK/hook/sitecustomize.py" <<'PY'
-import os
-
-_rename, _link = os.rename, os.link
-
-
-def _save(path):
-    with open(path, 'a', encoding='utf-8') as f:
-        f.write('brew "edited"\n')
-
-
-def rename(src, dst, **kw):
-    if os.environ.get('SAVE_BEFORE_RENAME') == os.path.basename(src):
-        _save(src)
-    return _rename(src, dst, **kw)
-
-
-def link(src, dst, **kw):
-    if os.environ.get('SAVE_BEFORE_LINK') == os.path.basename(dst):
-        _save(dst)
-    if os.environ.get('WRITE_ORIG') == os.path.basename(dst):
-        _save(dst + '.sync-orig')
-    return _link(src, dst, **kw)
-
-
-os.rename, os.link = rename, link
-PY
-reset_race() {
-  printf '# ── 基本 ──\nbrew "kept"\n' > "$BREWFILE"
-  printf 'brew "gone-local"\n' > "$LOCALFILE"
-  rm -f "$BREWFILE".sync-orig "$LOCALFILE".sync-orig
-  printf 'brew "kept"\nbrew "fresh"\n' > "$STATE/brew_dump"
-}
-reset_race
-PYTHONPATH="$WORK/hook" SAVE_BEFORE_RENAME=Brewfile.local run_dots brew sync --yes
-check "置き換え直前の保存で brew sync は失敗する" eq "$RC" 1
-check "置き換え直前の保存は残る" contains "$(cat "$LOCALFILE")" 'brew "edited"'
-check "置き換え直前の保存があると Brewfile も書かない" not_contains "$(cat "$BREWFILE")" 'brew "fresh"'
-check "中止後に退避・一時ファイルを残さない" eq "$(find "$ROOT/macos" -name '*.sync-*' | wc -l | tr -d ' ')" 0
-check "中止後にロックを残さない" test ! -e "$ROOT/macos/.brewfile-sync.lock"
-
-reset_race
-PYTHONPATH="$WORK/hook" SAVE_BEFORE_LINK=Brewfile run_dots brew sync --yes
-check "書き込み中に作られたファイルは上書きしない" eq "$RC:$(cat "$BREWFILE")" '1:brew "edited"'
-check "置き換え前の内容を退避ファイルに残す" contains "$(cat "$BREWFILE.sync-orig")" 'brew "kept"'
-run_dots brew sync --yes
-check "退避ファイルが残っていれば実行しない" contains "$ERR" "前回の退避ファイル"
-
-reset_race
-PYTHONPATH="$WORK/hook" WRITE_ORIG=Brewfile run_dots brew sync --yes
-check "置き換え中の旧ファイルへの書き込みは退避して知らせる" contains "$ERR" "warning:"
-check "旧ファイルへの書き込みは退避ファイルに残る" contains "$(cat "$BREWFILE.sync-orig")" 'brew "edited"'
-
-reset_race
 mkdir "$ROOT/macos/.brewfile-sync.lock"
-run_dots brew sync --yes
+printf '# ── 基本 ──\nbrew "kept"\n' > "$BREWFILE"
+printf 'brew "kept"\nbrew "fresh"\n' > "$STATE/brew_dump"
+run_dots brew sync
 check "ロックがあれば実行しない" eq "$RC" 1
+check "ロックがあれば Brewfile を変えない" not_contains "$(cat "$BREWFILE")" 'brew "fresh"'
 check "他の実行のロックは消さない" test -d "$ROOT/macos/.brewfile-sync.lock"
 rmdir "$ROOT/macos/.brewfile-sync.lock"
-rm -f "$LOCALFILE"
+run_dots brew sync
+check "brew sync は終了時にロックを残さない" test ! -e "$ROOT/macos/.brewfile-sync.lock"
 
 # 名前やコメントの中の「id: 数字」は ID として読まない
 cat > "$BREWFILE" <<'BF'

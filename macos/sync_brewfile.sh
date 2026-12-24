@@ -7,17 +7,7 @@
 #   1. brew bundle dump を1回だけ実行して Brewfile.dump（システム実態）を作る。
 #      --yes の確認と書き込みは、同じ dump と同じ時点の Brewfile / Brewfile.local を使う。
 #      書き込み前にどちらかが変更されていれば、何も書かずに中止する
-#      同時実行はロックで防ぐ。置き換えは元ファイルを <名前>.sync-orig に退避して照合し、
-#      新しい内容は既存ファイルを上書きしない方法で置く。途中で保存を検知した場合は
-#      .sync-orig を残すので、内容を確認して取り込んでから削除する
-#   2. Brewfile.dump にないエントリを Brewfile から削除
-#   3. Brewfile.dump にあって Brewfile にないエントリを 未分類 セクションに追加
-#      両方にあるエントリは Brewfile の行を変えない（手書きのオプションを保持する）。
-#      mas は id: で照合し、同名でも id: が違えば別のアプリとして扱う。記載の id: が dump になく、
-#      同名で未記載の id: が1つに決まる場合は、古い id と新しい id を表示し、sync は --yes が
-#      あるときだけ置き換え、merge は記載の id を残す。id: のない mas 行も同名の id: が1つに
-#      決まれば補完する（いずれも Brewfile.local も同じ）。
-#      tap も他のエントリと同じ扱い
+#      同時実行はロックで防ぐ
 #   4. 全セクションのエントリをアルファベット順にソート
 #   5. 重複除去
 #   6. Brewfile.local を整合：
@@ -86,14 +76,6 @@ if [[ "$DRY_RUN" -eq 0 ]]; then
     exit 1
   fi
   LOCKED=1
-  for declared in "$BREWFILE" "$BREWFILE_LOCAL"; do
-    # 置き換えはシンボリックリンクの実体に対して行うので、退避ファイルも実体の隣を見る
-    leftover="$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$declared").sync-orig"
-    if [[ -e "$leftover" ]]; then
-      echo "error: 前回の退避ファイルがあります。内容を確認して取り込んでから削除してください: $leftover" >&2
-      exit 1
-    fi
-  done
 fi
 WORK_DIR="$(mktemp -d)"
 DUMP_FILE="$WORK_DIR/Brewfile.dump"
@@ -108,8 +90,6 @@ run_sync() {
   BREWFILE_DUMP="$DUMP_FILE" SNAPSHOT_DIR="$WORK_DIR" python3 << 'PYEOF'
 import os
 import re
-import shutil
-import sys
 
 BREWFILE       = os.environ['BREWFILE']
 BREWFILE_DUMP  = os.environ['BREWFILE_DUMP']
@@ -304,58 +284,24 @@ def render(content):
     return ''.join(content).encode('utf-8')
 
 
-def publish(targets):
-    """[(path, 読んだ時点の内容, 新しい内容)] を、後から保存された内容を消さずに置き換える。"""
-    targets = [(os.path.realpath(p), old, new) for p, old, new in targets if old != new]
-    moved, published = [], set()
-    try:
-        for path, _, new in targets:
-            with open(path + '.sync-new', 'wb') as f:
-                f.write(new)
-            shutil.copymode(path, path + '.sync-new')
-        # 先に全部を退避して照合する。退避した中身が違えば、直前に保存されている
-        for path, old, _ in targets:
-            os.rename(path, path + '.sync-orig')
-            moved.append(path)
-            if content_of(path + '.sync-orig') != old:
-                raise SystemExit(CHANGED)
-        for path, _, _ in targets:
-            try:
-                os.link(path + '.sync-new', path)  # 既にあれば失敗する（上書きしない）
-            except FileExistsError:
-                raise SystemExit(f'error: 書き込み中に {path} が保存されたため中止しました。'
-                                 f'置き換え前の内容は {path}.sync-orig にあります')
-            published.add(path)
-    except BaseException:
-        for path in moved:
-            if path not in published and not os.path.exists(path):
-                os.rename(path + '.sync-orig', path)
-        raise
-    finally:
-        for path, _, _ in targets:
-            if os.path.exists(path + '.sync-new'):
-                os.remove(path + '.sync-new')
-    for path, old, _ in targets:
-        if content_of(path + '.sync-orig') == old:
-            os.remove(path + '.sync-orig')
-        else:
-            print(f'warning: 置き換え中に {path} へ書き込みがありました。'
-                  f'{path}.sync-orig の内容を確認してください', file=sys.stderr)
-
-
 output = pre_header_lines
 for header, entries in sections:
     output.append(header)
     output.extend(sort_section(entries))
 
+
+def write(path, content):
+    with open(path, 'wb') as f:
+        f.write(content)
+
+
 if not DRY_RUN:
     if (content_of(BREWFILE) != content_of(SNAPSHOT)
             or content_of(BREWFILE_LOCAL) != content_of(SNAPSHOT_LOCAL)):
         raise SystemExit(CHANGED)
-    targets = [(BREWFILE, content_of(SNAPSHOT), render(output))]
+    write(BREWFILE, render(output))
     if local_lines is not None:
-        targets.append((BREWFILE_LOCAL, content_of(SNAPSHOT_LOCAL), render(local_output)))
-    publish(targets)
+        write(BREWFILE_LOCAL, render(local_output))
 
 suffix = ' (dry-run: 変更していません)' if DRY_RUN else ''
 label = 'merged' if ADD_ONLY else 'synced'

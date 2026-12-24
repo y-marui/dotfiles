@@ -23,8 +23,6 @@ __pycache__/
 # macOS
 .DS_Store
 macos/Brewfile.local
-macos/*.sync-orig
-macos/*.sync-new
 macos/Brewfile.cache
 macos/Brewfile-pin.cache
 npm/npmfile.cache
