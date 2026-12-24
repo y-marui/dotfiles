@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # sync_brewfile.sh
-# Brewfile.dump（システム実態）と Brewfile（dotfiles管理）を完全一致させ、
+# Brewfile.dump（システム実態）と Brewfile（dotfiles管理）のエントリの過不足を解消し、
 # Brewfile.local（マシン固有パッケージ）も整合させる
 #
 # 動作:
-#   1. brew bundle dump で Brewfile.dump を最新化（システム実態）
-#   2. Brewfile.dump にないエントリを Brewfile から削除
-#   3. Brewfile.dump にあって Brewfile にないエントリを 未分類 セクションに追加
+#   1. brew bundle dump を1回だけ実行して Brewfile.dump（システム実態）を作る。
+#      --yes の確認と書き込みは、同じ dump と同じ時点の Brewfile / Brewfile.local を使う。
+#      書き込み前にどちらかが変更されていれば、何も書かずに中止する
+#      同時実行はロックで防ぐ
 #   4. 全セクションのエントリをアルファベット順にソート
 #   5. 重複除去
 #   6. Brewfile.local を整合：
@@ -20,8 +21,8 @@
 # --dry-run:
 #   Brewfile / Brewfile.local / Brewfile.cache のいずれも書き換えず、変更予定だけを表示する
 # --yes:
-#   Brewfile / Brewfile.local から項目を削除する場合に必要（削除がなければ不要）。
-#   --add-only は削除しないので不要
+#   Brewfile / Brewfile.local から項目を削除するか mas の id を置き換える場合に必要
+#   （どちらもなければ不要）。--add-only はどちらもしないので不要
 #
 # 使い方:
 #   DOTFILES_DIR=~/dotfiles bash sync_brewfile.sh [--add-only] [--dry-run] [--yes]
@@ -57,219 +58,279 @@ export BREWFILE="$DOTFILES_DIR/macos/Brewfile"
 export BREWFILE_CACHE="$DOTFILES_DIR/macos/Brewfile.cache"
 export BREWFILE_LOCAL="$DOTFILES_DIR/macos/Brewfile.local"
 
-# ── 削除を伴う sync は --yes が必要（先に --dry-run で削除予定を確認する） ─────
-# システムから削除済みのエントリを Brewfile / Brewfile.local から外すのが「削除」。
-# Brewfile.local から Brewfile への昇格に伴う重複除去はデータを失わないので対象外。
-if [[ "$ADD_ONLY" -eq 0 && "$DRY_RUN" -eq 0 && "$YES" -eq 0 ]]; then
-  planned="$(bash "$0" --dry-run)"
-  removals="$(printf '%s\n' "$planned" | grep -E '^\[remove\]|^\[local remove\].*システムから削除済' || true)"
-  if [[ -n "$removals" ]]; then
-    printf '%s\n' "$removals"
-    echo "error: Brewfile / Brewfile.local から上記のエントリを削除します。実行するには --yes を付けてください" >&2
-    echo "  （削除せず追加だけ行う場合は dots brew merge）" >&2
-    exit 2
+# ── システム実態の dump は1回だけ。--yes の確認と書き込みで同じものを使う ──────
+LOCK_DIR="$DOTFILES_DIR/macos/.brewfile-sync.lock"
+LOCKED=0
+WORK_DIR=""
+cleanup() {
+  if [[ -n "$WORK_DIR" ]]; then
+    rm -f "$WORK_DIR/Brewfile.dump" "$WORK_DIR/Brewfile" "$WORK_DIR/Brewfile.local"
+    rmdir "$WORK_DIR"
   fi
+  [[ "$LOCKED" -eq 0 ]] || rmdir "$LOCK_DIR"
+}
+trap cleanup EXIT
+if [[ "$DRY_RUN" -eq 0 ]]; then
+  if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+    echo "error: 別の sync / merge が実行中です。実行していなければ $LOCK_DIR を削除してください" >&2
+    exit 1
+  fi
+  LOCKED=1
 fi
+WORK_DIR="$(mktemp -d)"
+DUMP_FILE="$WORK_DIR/Brewfile.dump"
+bash "$DOTFILES_DIR/macos/update_brewcache.sh" "$DUMP_FILE"
 
-# ── Brewfile.cache を最新状態に更新（--dry-run では一時ファイルへ） ───────────
-if [[ "$DRY_RUN" -eq 1 ]]; then
-  BREWFILE_CACHE="$(mktemp)"
-  export BREWFILE_CACHE
-  trap 'rm -f "$BREWFILE_CACHE"' EXIT
-  brew bundle dump --force --file="$BREWFILE_CACHE"
-else
-  bash "$DOTFILES_DIR/macos/update_brewcache.sh"
-fi
+# 宣言ファイルもこの時点の内容を控え、確認と書き込みの両方をそこから計算する
+cp "$BREWFILE" "$WORK_DIR/Brewfile"
+[[ ! -f "$BREWFILE_LOCAL" ]] || cp "$BREWFILE_LOCAL" "$WORK_DIR/Brewfile.local"
 
-# ── Brewfile を Brewfile.cache と同期 ──────────────────────────────────────────
-python3 << 'PYEOF'
-import re, os, sys
+# ── Brewfile / Brewfile.local を dump と同期する（DRY_RUN=1 なら表示のみ） ────
+run_sync() {
+  BREWFILE_DUMP="$DUMP_FILE" SNAPSHOT_DIR="$WORK_DIR" python3 << 'PYEOF'
+import os
+import re
 
 BREWFILE       = os.environ['BREWFILE']
-BREWFILE_CACHE = os.environ['BREWFILE_CACHE']
+BREWFILE_DUMP  = os.environ['BREWFILE_DUMP']
+BREWFILE_LOCAL = os.environ['BREWFILE_LOCAL']
+SNAPSHOT       = os.path.join(os.environ['SNAPSHOT_DIR'], 'Brewfile')
+SNAPSHOT_LOCAL = os.path.join(os.environ['SNAPSHOT_DIR'], 'Brewfile.local')
 ADD_ONLY       = os.environ.get('ADD_ONLY') == '1'
 DRY_RUN        = os.environ.get('DRY_RUN') == '1'
 
 ENTRY_PAT    = re.compile(r'^(brew|cask|tap|mas|vscode) "([^"]+)"')
+# 名前やコメントの中の「id: 数字」を拾わないよう、名前の直後の id: だけを読む
+MAS_ID       = re.compile(r'^mas "[^"]*",\s*id:\s*(\d+)')
 SECTION_PAT  = re.compile(r'^# ──')
 TYPE_ORDER   = {'brew': 0, 'cask': 1, 'tap': 2, 'mas': 3, 'vscode': 4}
 UNCLASSIFIED = '# ── 未分類 ────────────────────────────────────────────────────────────────────'
 
+
+def entry_key(line):
+    """エントリの識別子。mas は id: があれば id、それ以外は種類と名前。"""
+    m = ENTRY_PAT.match(line)
+    if not m:
+        return None
+    found = MAS_ID.search(line) if m.group(1) == 'mas' else None
+    return ('mas-id', found.group(1)) if found else (m.group(1), m.group(2))
+
+
+def name_of(line):
+    return ENTRY_PAT.match(line).group(2)
+
+
+def read_lines(path):
+    # 末尾に改行のない行も、並べ替え後に次の行と連結しないようにする
+    try:
+        with open(path, encoding='utf-8') as f:
+            return [line.rstrip('\n') + '\n' for line in f]
+    except FileNotFoundError:
+        return None
+
+
+lines = read_lines(SNAPSHOT)
+local_lines = read_lines(SNAPSHOT_LOCAL)
+
+dump_entries = {}  # key -> full line
+dump_mas_ids = {}  # name -> [id]
+for line in read_lines(BREWFILE_DUMP):
+    key = entry_key(line)
+    if key is None:
+        continue
+    dump_entries[key] = line
+    if key[0] == 'mas-id':
+        dump_mas_ids.setdefault(name_of(line), []).append(key[1])
+
+# ── dump にない mas 行に対応する id を、両ファイルをまとめて決める ────────────
+declared = {}  # key -> line
+for line in lines + (local_lines or []):
+    key = entry_key(line)
+    if key is not None:
+        declared.setdefault(key, line)
+
+claimed = {key[1] for key in declared if key[0] == 'mas-id' and key in dump_entries}
+unresolved = {}  # name -> [key]
+for key, line in declared.items():
+    if key[0] in ('mas', 'mas-id') and key not in dump_entries:
+        unresolved.setdefault(name_of(line), []).append(key)
+
+resolved = {}  # 記載の key -> dump の id（対応が1対1に決まるものだけ）
+for name, keys in unresolved.items():
+    candidates = [i for i in dump_mas_ids.get(name, []) if i not in claimed]
+    if len(keys) == 1 and len(candidates) == 1:
+        resolved[keys[0]] = candidates[0]
+
+
+def reconcile(line, prefix):
+    """記載行を (残す行, その key) にする。システムにないエントリは key を None にする。"""
+    key = entry_key(line)
+    if key in dump_entries:
+        return line, key
+    if key in resolved:
+        new_id = resolved[key]
+        new_key = ('mas-id', new_id)
+        if key[0] == 'mas':  # id: のない行は dump の行で補完する
+            return dump_entries[new_key], new_key
+        change = f'mas "{name_of(line)}": id {key[1]} -> {new_id}'
+        if ADD_ONLY:
+            print(f"[{prefix}differs]{' ' if prefix else '   '}{change} (記載の id を維持)")
+            return line, key
+        print(f"[{prefix}update]{' ' if prefix else '    '}{change}")
+        found = MAS_ID.search(line)
+        return line[:found.start(1)] + new_id + line[found.end(1):], new_key
+    if key[0] == 'mas' and name_of(line) in dump_mas_ids:
+        print(f'[{prefix}ambiguous] mas "{name_of(line)}": id を特定できません。id: を書いてください')
+        return line, key
+    return line, None
+
+
+# ── Brewfile：セクション構造を維持しながら処理 ───────────────────────────────
+sections = []          # (header, entries)
+pre_header_lines = []  # 最初のセクション見出しより前の行
+current = pre_header_lines
+seen_keys = set()
+added = removed = updated = 0
+
+for line in lines:
+    if SECTION_PAT.match(line):
+        current = []
+        sections.append((line, current))
+        continue
+    if entry_key(line) is None:
+        current.append(line)
+        continue
+    new_line, key = reconcile(line, '')
+    if key is None:
+        if not ADD_ONLY:
+            removed += 1
+            print(f'[remove]    {line.rstrip()}')
+            continue
+        key = entry_key(line)
+    if key in seen_keys:
+        continue  # 重複: 削除
+    seen_keys.add(key)
+    updated += new_line != line and entry_key(line)[0] == 'mas-id'
+    current.append(new_line)
+
+# ── Brewfile.local：昇格済・システムから削除済のエントリを除く ───────────────
+local_output = []
+local_keys = set()
+local_removed = 0
+for line in local_lines or []:
+    if entry_key(line) is None:
+        local_output.append(line)
+        continue
+    new_line, key = reconcile(line, 'local ')
+    if key is None and not ADD_ONLY:
+        print(f'[local remove] {line.rstrip()} (システムから削除済)')
+        local_removed += 1
+        continue
+    key = key or entry_key(line)
+    local_keys.add(key)
+    if key in seen_keys:
+        print(f'[local remove] {line.rstrip()} (Brewfile に昇格済)')
+        local_removed += 1
+    else:
+        local_output.append(new_line)
+
+# ── Brewfile にないエントリを 未分類 セクションへ追加 ─────────────────────────
+# Brewfile.local にあるもの、記載行に対応づけた id は除く
+used = seen_keys | local_keys | {('mas-id', i) for i in resolved.values()}
+new_entries = [line for key, line in dump_entries.items() if key not in used]
+if new_entries:
+    unclassified = next((e for h, e in sections if '未分類' in h), None)
+    if unclassified is None:
+        unclassified = []
+        sections.append((UNCLASSIFIED + '\n', unclassified))
+    for line in new_entries:
+        unclassified.append(line)
+        added += 1
+        print(f'[add]       {line.rstrip()}')
+
+
+# ── 各セクション内をソート ────────────────────────────────────────────────────
 def sort_key(line):
     m = ENTRY_PAT.match(line)
     return (TYPE_ORDER.get(m.group(1), 9), m.group(2).lower())
 
-# ── Brewfile.cache のエントリを収集 ──────────────────────────────────────────
-dump_entries = {}  # key -> full line
-with open(BREWFILE_CACHE, encoding='utf-8') as f:
-    for line in f:
-        m = ENTRY_PAT.match(line)
-        if m:
-            dump_entries[f'{m.group(1)}|{m.group(2)}'] = line
 
-# ── Brewfile を走査：既存エントリのうち cache にあるものだけ残す ─────────────
-with open(BREWFILE, encoding='utf-8') as f:
-    lines = f.readlines()
-
-# セクション構造を維持しながら処理
-Section = list  # [(header_line, [entry_lines])]
-
-sections = []          # (header, entries)
-current_header = None
-current_entries = []
-pre_header_lines = []  # セクション前のコメント・空行
-
-seen_keys = set()
-added = removed = 0
-
-def flush_section():
-    if current_header is not None:
-        sections.append((current_header, list(current_entries)))
-
-i = 0
-while i < len(lines):
-    line = lines[i]
-    if SECTION_PAT.match(line):
-        flush_section()
-        current_header = line
-        current_entries = []
-    elif ENTRY_PAT.match(line):
-        m = ENTRY_PAT.match(line)
-        key = f'{m.group(1)}|{m.group(2)}'
-        if key in seen_keys:
-            # 重複: 削除
-            pass
-        elif key in dump_entries:
-            seen_keys.add(key)
-            # Brewfile.dump の行（id つき等）で上書き
-            current_entries.append(dump_entries[key])
-        elif ADD_ONLY:
-            seen_keys.add(key)
-            current_entries.append(line)
-        else:
-            removed += 1
-            print(f'[remove]    {line.rstrip()}')
-    else:
-        if current_header is None:
-            pre_header_lines.append(line)
-        else:
-            current_entries.append(line)
-    i += 1
-
-flush_section()
-
-# ── Brewfile.local のキーを収集（存在する場合）────────────────────────────────
-# Brewfile.local のパッケージは Brewfile に自動昇格させない
-local_keys = set()
-try:
-    with open(os.environ['BREWFILE_LOCAL'], encoding='utf-8') as f:
-        for line in f:
-            m = ENTRY_PAT.match(line)
-            if m:
-                local_keys.add(f'{m.group(1)}|{m.group(2)}')
-except FileNotFoundError:
-    pass
-
-# ── Brewfile にないエントリを 未分類 セクションへ追加 ─────────────────────────
-# ただし Brewfile.local にあるものは除外（そちらで管理するため）
-new_entries = [line for key, line in dump_entries.items()
-               if key not in seen_keys and key not in local_keys]
-if new_entries:
-    # 未分類セクションを探す
-    unc_idx = next((i for i, (h, _) in enumerate(sections)
-                    if '未分類' in h), None)
-    if unc_idx is None:
-        sections.append((UNCLASSIFIED + '\n', []))
-        unc_idx = len(sections) - 1
-    for line in new_entries:
-        sections[unc_idx][1].append(line)
-        added += 1
-        print(f'[add]       {line.rstrip()}')
-
-# ── 各セクション内をソート ────────────────────────────────────────────────────
 def sort_section(entries):
-    entry_lines = [l for l in entries if ENTRY_PAT.match(l)]
+    entry_lines = sorted((l for l in entries if ENTRY_PAT.match(l)), key=sort_key)
     other_lines = [l for l in entries if not ENTRY_PAT.match(l) and l.strip()]
-    entry_lines.sort(key=sort_key)
     result = entry_lines + other_lines
     if result:
         result.append('\n')
     return result
 
+
 # ── 書き戻し ─────────────────────────────────────────────────────────────────
+CHANGED = ('error: 実行中に Brewfile / Brewfile.local が変更されたため、'
+           '何も書かずに中止しました。もう一度実行してください')
+
+
+def content_of(path):
+    try:
+        with open(path, 'rb') as f:
+            return f.read()
+    except FileNotFoundError:
+        return None
+
+
+def render(content):
+    # 末尾の余分な空行をすべて除去
+    while content and content[-1] == '\n':
+        content.pop()
+    return ''.join(content).encode('utf-8')
+
+
 output = pre_header_lines
 for header, entries in sections:
     output.append(header)
     output.extend(sort_section(entries))
 
-# 末尾の余分な空行をすべて除去
-while output and output[-1] == '\n':
-    output.pop()
+
+def write(path, content):
+    with open(path, 'wb') as f:
+        f.write(content)
+
 
 if not DRY_RUN:
-    with open(BREWFILE, 'w', encoding='utf-8') as f:
-        f.writelines(output)
+    if (content_of(BREWFILE) != content_of(SNAPSHOT)
+            or content_of(BREWFILE_LOCAL) != content_of(SNAPSHOT_LOCAL)):
+        raise SystemExit(CHANGED)
+    write(BREWFILE, render(output))
+    if local_lines is not None:
+        write(BREWFILE_LOCAL, render(local_output))
 
-label = "merged" if ADD_ONLY else "synced"
-print(f'\nBrewfile {label}: +{added} added / -{removed} removed' + (' (dry-run: 変更していません)' if DRY_RUN else ''))
+suffix = ' (dry-run: 変更していません)' if DRY_RUN else ''
+label = 'merged' if ADD_ONLY else 'synced'
+if updated:
+    label += f' (~{updated} updated)'
+print(f'\nBrewfile {label}: +{added} added / -{removed} removed{suffix}')
+
+if local_lines is not None:
+    print(f'Brewfile.local synced: -{local_removed} removed{suffix}')
 PYEOF
+}
 
-# ── Brewfile.local を整合（存在する場合のみ） ─────────────────────────────────
-if [[ -f "$BREWFILE_LOCAL" ]]; then
-  python3 << 'PYEOF'
-import re, os
-
-BREWFILE        = os.environ['BREWFILE']
-BREWFILE_CACHE  = os.environ['BREWFILE_CACHE']
-BREWFILE_LOCAL  = os.environ['BREWFILE_LOCAL']
-ADD_ONLY        = os.environ.get('ADD_ONLY') == '1'
-DRY_RUN         = os.environ.get('DRY_RUN') == '1'
-
-ENTRY_PAT = re.compile(r'^(brew|cask|tap|mas|vscode) "([^"]+)"')
-
-def load_keys(path):
-    keys = set()
-    try:
-        with open(path, encoding='utf-8') as f:
-            for line in f:
-                m = ENTRY_PAT.match(line)
-                if m:
-                    keys.add(f'{m.group(1)}|{m.group(2)}')
-    except FileNotFoundError:
-        pass
-    return keys
-
-dump_keys = load_keys(BREWFILE_CACHE)
-main_keys = load_keys(BREWFILE)
-
-with open(BREWFILE_LOCAL, encoding='utf-8') as f:
-    lines = f.readlines()
-
-new_lines = []
-removed = 0
-for line in lines:
-    m = ENTRY_PAT.match(line)
-    if not m:
-        new_lines.append(line)
-        continue
-    key = f'{m.group(1)}|{m.group(2)}'
-    if key not in dump_keys and not ADD_ONLY:
-        print(f'[local remove] {line.rstrip()} (システムから削除済)')
-        removed += 1
-    elif key in main_keys:
-        print(f'[local remove] {line.rstrip()} (Brewfile に昇格済)')
-        removed += 1
-    else:
-        new_lines.append(line)
-
-# 末尾の余分な空行をすべて除去
-while new_lines and new_lines[-1] == '\n':
-    new_lines.pop()
-
-if not DRY_RUN:
-    with open(BREWFILE_LOCAL, 'w', encoding='utf-8') as f:
-        f.writelines(new_lines)
-
-print(f'Brewfile.local synced: -{removed} removed' + (' (dry-run: 変更していません)' if DRY_RUN else ''))
-PYEOF
+# ── 削除・id の置き換えを伴う sync は --yes が必要（先に --dry-run で確認する） ──
+# システムから削除済みのエントリを Brewfile / Brewfile.local から外すのが「削除」。
+# Brewfile.local から Brewfile への昇格に伴う重複除去はデータを失わないので対象外。
+if [[ "$ADD_ONLY" -eq 0 && "$DRY_RUN" -eq 0 && "$YES" -eq 0 ]]; then
+  planned="$(DRY_RUN=1 run_sync)"
+  removals="$(printf '%s\n' "$planned" \
+    | grep -E '^\[remove\]|^\[local remove\].*システムから削除済|^\[(local )?update\]' || true)"
+  if [[ -n "$removals" ]]; then
+    printf '%s\n' "$removals"
+    echo "error: Brewfile / Brewfile.local で上記の削除・id の置き換えをします。実行するには --yes を付けてください" >&2
+    echo "  （削除せず追加だけ行う場合は dots brew merge）" >&2
+    exit 2
+  fi
 fi
+
+if [[ "$DRY_RUN" -eq 0 ]]; then
+  cp "$DUMP_FILE" "$BREWFILE_CACHE"
+  echo "Brewfile.cache updated."
+fi
+run_sync

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # dots の動詞契約（bin/unix/_dots-verbs.sh のテーブル、N/A・未実装・オプションゲート、
 # npm / pipx の apply・prune・sync・merge の --dry-run・--no-prune・--yes、
-# brew の sync・merge・prune、dock の sync・merge、shortcuts の適用計画、diff --exit-code）の回帰テスト。
+# brew の sync・merge・prune、dock の sync・merge、shortcuts の適用計画、diff --exit-code、
+# copilot の MCP 比較）の回帰テスト。
 #
 # dots 本体と各ドメインのスクリプトを一時ディレクトリへコピーし、npm・pipx・brew・dockutil・
-# mysides コマンドはスタブに差し替えて検証する。実環境のパッケージ・宣言ファイル・
+# mysides・copilot コマンドはスタブに差し替えて検証する。実環境のパッケージ・宣言ファイル・
 # ~/.dotfiles-backup には一切影響しない。ネットワークアクセスも行わない。
 set -euo pipefail
 
@@ -23,10 +24,11 @@ STATE="$WORK/state"
 export HOME="$WORK/home"
 export STATE
 PRIVATE="$ROOT-private"
-mkdir -p "$ROOT/bin/unix" "$ROOT/npm" "$ROOT/pipx" "$ROOT/macos" "$PRIVATE/macos" "$STUBS" "$STATE" "$HOME"
+mkdir -p "$ROOT/bin/unix" "$ROOT/npm" "$ROOT/pipx" "$ROOT/macos" "$PRIVATE/macos" "$ROOT/scripts" "$STUBS" "$STATE" "$HOME"
 cp "$REPO/bin/unix/dots" "$REPO/bin/unix/_dots-verbs.sh" "$ROOT/bin/unix/"
 cp "$REPO"/npm/*.sh "$ROOT/npm/"
 cp "$REPO"/pipx/*.sh "$ROOT/pipx/"
+cp "$REPO/scripts/host-role.sh" "$ROOT/scripts/"
 cp "$REPO"/macos/*.sh "$REPO"/macos/*.py "$ROOT/macos/"
 export PATH="$STUBS:$PATH"
 DOTS="$ROOT/bin/unix/dots"
@@ -323,6 +325,210 @@ check "brew prune はインストールしない" not_contains "$(cat "$STATE/br
 : > "$STATE/brew_calls"
 run_dots brew apply --no-prune --dry-run
 check "brew apply --no-prune --dry-run は cleanup しない" not_contains "$(cat "$STATE/brew_calls")" "cleanup"
+
+section "brew: 既存の行を書き換えない"
+reset_brew
+cat > "$BREWFILE" <<'BF'
+# Brewfile
+
+tap "org/tools"
+
+# ── 基本 ──────────────────────────────────────────────────────────────────────
+brew "server", restart_service: :changed
+cask "org/tools/app"
+mas "Filled"
+BF
+# 末尾に改行のない行
+printf 'mas "Kept", id: 1' >> "$BREWFILE"
+cat > "$STATE/brew_dump" <<'BF'
+tap "org/tools"
+brew "server"
+brew "fresh"
+cask "org/tools/app", trusted: true
+mas "Filled", id: 2
+mas "Kept", id: 9
+mas "Local", id: 7
+BF
+cp "$BREWFILE" "$WORK/Brewfile.fixture"
+LOCALFILE="$ROOT/macos/Brewfile.local"
+reset_mas() {
+  cp "$WORK/Brewfile.fixture" "$BREWFILE"
+  printf '# local\nmas "Local", id: 3\n' > "$LOCALFILE"
+}
+check_kept_lines() {
+  local result
+  result="$(cat "$BREWFILE")"
+  check "brew $1 は成功する" eq "$RC" 0
+  check "brew $1 は見出し前の tap を残す" contains "$result" $'# Brewfile\n\ntap "org/tools"\n'
+  check "brew $1 は手書きのオプションを残す" contains "$result" 'brew "server", restart_service: :changed'
+  check "brew $1 は既存の行にオプションを足さない" not_contains "$result" "trusted"
+  check "brew $1 は id のない mas を補完する" contains "$result" 'mas "Filled", id: 2'
+}
+
+reset_mas
+run_dots brew merge
+check_kept_lines merge
+check "brew merge は mas の id の違いを表示する" contains "$OUT" '[differs]   mas "Kept": id 1 -> 9'
+check "brew merge は記載の mas の id を残す" contains "$(cat "$BREWFILE")" $'mas "Kept", id: 1\n'
+check "brew merge は Brewfile.local の違いを表示する" contains "$OUT" '[local differs] mas "Local": id 3 -> 7'
+check "brew merge は Brewfile.local の id を残す" eq "$(cat "$LOCALFILE")" $'# local\nmas "Local", id: 3'
+
+reset_mas
+run_dots brew sync --dry-run
+check "brew sync --dry-run は mas の新旧 id を表示する" contains "$OUT" '[update]    mas "Kept": id 1 -> 9'
+check "brew sync --dry-run は Brewfile.local の新旧 id を表示する" contains "$OUT" '[local update] mas "Local": id 3 -> 7'
+run_dots brew sync
+check "mas の id の置き換えは --yes が必要" eq "$RC" 2
+check "--yes なしの失敗は新旧 id を表示する" contains "$OUT" 'mas "Local": id 3 -> 7'
+check "--yes なしでは Brewfile を変えない" eq "$(cat "$BREWFILE")" "$(cat "$WORK/Brewfile.fixture")"
+check "--yes なしでは Brewfile.local を変えない" eq "$(cat "$LOCALFILE")" $'# local\nmas "Local", id: 3'
+run_dots brew sync --yes
+check_kept_lines "sync --yes"
+check "brew sync --yes は mas の id を置き換える" contains "$(cat "$BREWFILE")" $'mas "Kept", id: 9\n'
+check "brew sync --yes は Brewfile.local の id も置き換える" eq "$(cat "$LOCALFILE")" $'# local\nmas "Local", id: 7'
+
+# dump に同名で id の違うアプリが2つあり、記載の id がその一方なら変化ではない
+printf 'mas "Kept", id: 1\n' >> "$STATE/brew_dump"
+reset_mas
+printf '# local\nmas "Local", id: 7\n' > "$LOCALFILE"
+run_dots brew sync
+check "同名アプリの id が dump にあれば --yes は不要" eq "$RC" 0
+check "同名アプリの id が dump にあれば置き換えない" contains "$(cat "$BREWFILE")" $'mas "Kept", id: 1\n'
+check "同名で id の違うアプリは追加する" contains "$(cat "$BREWFILE")" 'mas "Kept", id: 9'
+
+rm -f "$ROOT/macos/Brewfile.local"
+grep -v '^tap' "$STATE/brew_dump" > "$STATE/brew_dump.new"
+mv "$STATE/brew_dump.new" "$STATE/brew_dump"
+before="$(cat "$BREWFILE")"
+run_dots brew sync
+check "見出し前の tap の削除も --yes が必要" eq "$RC" 2
+check "見出し前の tap の削除予定を表示する" contains "$OUT" '[remove]    tap "org/tools"'
+check "tap の削除に失敗した場合は Brewfile を変えない" eq "$(cat "$BREWFILE")" "$before"
+run_dots brew sync --yes
+check "brew sync --yes は dump にない tap を削除する" not_contains "$(cat "$BREWFILE")" 'tap "org/tools"'
+
+section "brew: mas は id で区別する"
+cat > "$BREWFILE" <<'BF'
+# ── 基本 ──────────────────────────────────────────────────────────────────────
+mas "Same", id: 1
+mas "Same", id: 2
+BF
+printf 'mas "Same", id: 3\n' > "$LOCALFILE"
+printf 'mas "Same", id: %s\n' 1 2 3 > "$STATE/brew_dump"
+for verb in merge sync; do
+  run_dots brew "$verb"
+  check "brew $verb は同名で id の違う2件を残す" \
+    eq "$(grep -c '^mas "Same"' "$BREWFILE")" 2
+  check "brew $verb は同名で id の違う Brewfile.local を残す" eq "$(cat "$LOCALFILE")" 'mas "Same", id: 3'
+done
+run_dots brew diff
+check "brew diff は同名でも id がそろえば差分なし" contains "$OUT" "No diff"
+
+printf 'mas "Same", id: %s\n' 1 8 9 > "$STATE/brew_dump"
+rm -f "$LOCALFILE"
+run_dots brew sync --yes
+check "対応が決まらない id は置き換えず、削除と追加にする" \
+  eq "$(grep '^mas' "$BREWFILE" | sort | tr '\n' ' ')" 'mas "Same", id: 1 mas "Same", id: 8 mas "Same", id: 9 '
+printf 'mas "Same", id: 1\n' > "$STATE/brew_dump"
+run_dots brew cache
+run_dots brew diff
+check "brew diff は同名で id の違う未導入を表示する" contains "$OUT" '[-files]  mas "Same", id: 8'
+
+# dump は1回だけ: 2回目以降に内容が変わる brew でも、確認した内容がそのまま書かれる
+cp "$STUBS/brew" "$WORK/brew.stub"
+cat > "$STUBS/brew" <<'STUB'
+#!/usr/bin/env bash
+[[ "$1 ${2:-}" == "bundle dump" ]] || exit 0
+for a in "$@"; do case "$a" in --file=*) f="${a#--file=}" ;; esac; done
+echo x >> "$STATE/dump_count"
+cp "$STATE/brew_dump" "$f"
+printf 'mas "Once", id: 2\n' > "$STATE/brew_dump"
+STUB
+printf '# ── 基本 ──\nmas "Once", id: 1\n' > "$BREWFILE"
+printf 'mas "Once", id: 1\n' > "$STATE/brew_dump"
+: > "$STATE/dump_count"
+run_dots brew sync
+check "brew sync は dump を1回だけ実行する" eq "$(wc -l < "$STATE/dump_count" | tr -d ' ')" 1
+check "brew sync は確認した dump の内容を書く" contains "$(cat "$BREWFILE")" 'mas "Once", id: 1'
+cp "$WORK/brew.stub" "$STUBS/brew"
+
+# 確認と書き込みの間の編集: キャッシュを書く cp に割り込んで宣言ファイルを変える
+cat > "$STUBS/cp" <<'STUB'
+#!/usr/bin/env bash
+if [[ "${2:-}" == */Brewfile.cache && -n "${EDIT_FILE:-}" ]]; then
+  printf 'brew "edited"\n' >> "$EDIT_FILE"
+fi
+exec /bin/cp "$@"
+STUB
+chmod +x "$STUBS/cp"
+for target in "$BREWFILE" "$LOCALFILE"; do
+  printf '# ── 基本 ──\nbrew "kept"\n' > "$BREWFILE"
+  rm -f "$LOCALFILE"
+  printf 'brew "kept"\nbrew "fresh"\n' > "$STATE/brew_dump"
+  EDIT_FILE="$target" run_dots brew sync
+  name="$(basename "$target")"
+  check "実行中に $name が変わると brew sync は失敗する" eq "$RC" 1
+  check "$name の変更で中止した理由を表示する" contains "$ERR" "中止しました"
+  check "$name の変更で中止すると何も書き足さない" not_contains "$(cat "$BREWFILE")" 'brew "fresh"'
+  check "$name への編集は残る" contains "$(cat "$target")" 'brew "edited"'
+done
+rm -f "$STUBS/cp" "$LOCALFILE"
+
+mkdir "$ROOT/macos/.brewfile-sync.lock"
+printf '# ── 基本 ──\nbrew "kept"\n' > "$BREWFILE"
+printf 'brew "kept"\nbrew "fresh"\n' > "$STATE/brew_dump"
+run_dots brew sync
+check "ロックがあれば実行しない" eq "$RC" 1
+check "ロックがあれば Brewfile を変えない" not_contains "$(cat "$BREWFILE")" 'brew "fresh"'
+check "他の実行のロックは消さない" test -d "$ROOT/macos/.brewfile-sync.lock"
+rmdir "$ROOT/macos/.brewfile-sync.lock"
+run_dots brew sync
+check "brew sync は終了時にロックを残さない" test ! -e "$ROOT/macos/.brewfile-sync.lock"
+
+# 名前やコメントの中の「id: 数字」は ID として読まない
+cat > "$BREWFILE" <<'BF'
+# ── 基本 ──
+mas "Build id: 123", id: 456
+mas "Cmt", id: 7 # id: 999
+BF
+printf 'mas "Build id: 123", id: 456\nmas "Cmt", id: 7\n' > "$STATE/brew_dump"
+before="$(cat "$BREWFILE")"
+run_dots brew sync
+check "名前やコメントの id: があっても brew sync は変えない" eq "$RC:$(cat "$BREWFILE")" "0:$before"
+run_dots brew diff
+check "名前やコメントの id: があっても brew diff は差分なし" contains "$OUT" "No diff"
+run_dots brew apply --no-prune --dry-run
+check "名前やコメントの id: があっても brew apply は追加しない" contains "$OUT" "No missing Brewfile entries"
+
+# ── copilot ───────────────────────────────────────────────────────────────────
+section "copilot: type を省略した MCP 一覧"
+mkdir -p "$ROOT/ai/copilot/mcp"
+cp "$REPO"/ai/copilot/mcp/*.sh "$ROOT/ai/copilot/mcp/"
+printf '[{"name":"srv","type":"local","command":"srv","args":["serve"],"tools":["*"]}]\n' \
+  > "$ROOT/ai/copilot/mcp/servers.json"
+cat > "$STUBS/copilot" <<'STUB'
+#!/usr/bin/env bash
+if [[ "$1 $2" == "mcp list" ]]; then
+  cat "$STATE/copilot_list"
+else
+  echo "$*" >> "$STATE/copilot_calls"
+fi
+STUB
+chmod +x "$STUBS/copilot"
+set_copilot() { printf '{"mcpServers":{"srv":{"source":"user","args":["serve"],"tools":["*"]%s}}}\n' "$1" > "$STATE/copilot_list"; }
+
+: > "$STATE/copilot_calls"
+set_copilot ',"command":"srv"'
+run_dots copilot diff --exit-code
+check "type がなく command があれば一致する" eq "$RC" 0
+run_dots copilot apply --mcp-only --no-prune
+check "一致する MCP は再登録しない" eq "$RC:$(cat "$STATE/copilot_calls")" "0:"
+set_copilot ',"command":"srv","type":"http"'
+run_dots copilot diff --exit-code
+check "異なる type は不一致" contains "$OUT" "[~config]  srv"
+set_copilot ''
+run_dots copilot diff --exit-code
+check "type も command もなければ不一致" contains "$OUT" "[~config]  srv"
 
 # ── dock ──────────────────────────────────────────────────────────────────────
 section "dock: sync / merge"

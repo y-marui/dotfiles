@@ -160,7 +160,15 @@ pipx は、各仮想環境を作成した基底 Python の実体パス・バー�
   mas アプリの未管理警告を行い、インストールはしない。`apply` は差分だけのインストールに続けて
   cleanupし、`--no-prune` でcleanupを省く。`sync` が `Brewfile` / `Brewfile.local` からエントリを
   削除する場合（システムから削除済みのもの）は `--yes` が必要で、`Brewfile.local` から `Brewfile`
-  への昇格に伴う重複除去は削除として扱わない。`--dry-run` はキャッシュも管理ファイルも書き換えない
+  への昇格に伴う重複除去は削除として扱わない。`--dry-run` はキャッシュも管理ファイルも書き換えない。
+  `sync` / `merge` はエントリの追加と削除（と重複除去・並べ替え）だけを行い、既存の行は書き換えない
+  （`restart_service:` などの手書きのオプションを保持する）。`brew bundle dump` は1回だけ実行し、`--yes` の確認と
+  書き込みで同じ結果と同じ時点の `Brewfile` / `Brewfile.local` を使う（書き込み前に変更されていれば中止する）。同時実行はロックで防ぐ。照合の直後にエディタが保存した内容は上書きされる。`mas` は `diff` / `apply` / `sync` / `merge` のすべてで `id:` により照合し、
+  同名でも `id:` が違えば別のアプリとして扱う。記載の `id:` がシステムになく、同名で未記載の `id:` が1つに
+  決まる場合は、古い `id:` と新しい `id:` を表示し（`--dry-run` を含む）、`sync` は `--yes` があるときだけ
+  置き換え、`merge` は記載の `id:` を残す。`id:` のない `mas` 行も1つに決まれば補完する
+  （いずれも `Brewfile.local` も同じ）。
+  `tap` も他のエントリと同じく、`brew bundle dump` になければ削除対象になる
 - **dock**: `sync` は `dockfile` を実機と完全一致させ、他マシン由来の項目（実機に存在しない
   アプリ）も削除する。削除が1件でもあれば `--yes` が必要。`merge` は他マシン由来の項目を保持して
   更新するが、追加のみではなく削除も行う。他マシン由来とみなすのは、実機の現在の状態になく、
@@ -186,7 +194,7 @@ pipx は、各仮想環境を作成した基底 Python の実体パス・バー�
 
 すべてのドメインで、commands.mdの表の「未実装」はなくなった。`--dry-run` は ai 系を除く全ドメイン、
 `--yes` は宣言側の項目を削除する `sync` を持つ全ドメイン（brew・dock・shortcuts・npm・pipx・ghq）が
-受け付ける。ai 系（claude・codex・copilot）の `apply` / `prune` は `--dry-run` を受け付けない。
+受け付ける（brew は `mas` の `id:` の置き換えにも必要）。ai 系（claude・codex・copilot）の `apply` / `prune` は `--dry-run` を受け付けない。
 
 ### ghq / winget
 

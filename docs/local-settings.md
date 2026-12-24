@@ -72,6 +72,7 @@ vscode "publisher.extension" # VS Code 拡張
 |------|------|
 | パッケージをシステムからアンインストールした | `Brewfile.local` からも自動除去 |
 | パッケージをメインの `Brewfile` に追記した | `Brewfile.local` からも自動除去（重複防止） |
+| 同名の `mas` アプリの `id:` が1対1で入れ替わった | 古い `id:` と新しい `id:` を表示し、`--yes` があれば置き換え |
 
 **インストール（`dots brew apply` 実行時）:**
 `Brewfile.cache`との差分から、`Brewfile` / `Brewfile.local`にのみ存在するエントリを

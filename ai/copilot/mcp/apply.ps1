@@ -31,7 +31,11 @@ function Backup-Config {
 function Test-ConfigMatches {
     param($Wanted, $Current)
 
-    return ((Get-Value $Current 'type' $null) -ceq $Wanted['type']) -and
+    # copilot mcp list --json は local サーバーの type を省略することがある
+    $currentType = Get-Value $Current 'type' $null
+    if (-not $currentType -and (Get-Value $Current 'command' $null)) { $currentType = 'local' }
+
+    return ($currentType -ceq $Wanted['type']) -and
     ((Get-Value $Current 'command' $null) -ceq (Get-Value $Wanted 'command' $null)) -and
     (Test-SameList (Get-Value $Current 'args' @()) (Get-Value $Wanted 'args' @())) -and
     (Test-SameList (Get-Value $Current 'tools' @('*')) (Get-Value $Wanted 'tools' @('*')))
