@@ -32,6 +32,22 @@ _mysides() {
   fi
 }
 
+# dockfile の "~" 表記を $HOME に展開する
+_expand_path() {
+  case "$1" in
+    \~ | \~/*) printf '%s' "$HOME${1:1}" ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+_expand_url() {
+  case "$1" in
+    "file://~/"*)
+      printf 'file://%s%s' "$(python3 -c 'import os; from urllib.parse import quote; print(quote(os.environ["HOME"]))')" "${1:8}"
+      ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
 # ── dock ファイルのチェック ────────────────────────────────────────────────────
 if [[ ! -f "$DOCK_FILE" ]]; then
   printf '%sError: dock file not found: %s%s\n' "$YELLOW" "$DOCK_FILE" "$RESET" >&2
@@ -108,6 +124,7 @@ while IFS=$'\t' read -r type arg1 arg2; do
   case "$type" in
     dock)
       [[ $dock_needs_update -eq 1 ]] || continue
+      arg1=$(_expand_path "$arg1")
       if [[ -e "$arg1" ]]; then
         if [[ -d "$arg1" && "$arg1" != *.app ]]; then
           dockutil --no-restart --add "$arg1" --display stack \
@@ -122,6 +139,7 @@ while IFS=$'\t' read -r type arg1 arg2; do
       ;;
     sidebar)
       [[ $sidebar_needs_update -eq 1 ]] || continue
+      arg2=$(_expand_url "$arg2")
       if ! path=$(python3 -c "
 import sys
 from urllib.parse import unquote

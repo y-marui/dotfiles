@@ -92,7 +92,7 @@ python3 - "$DOCK_FILE" "$dock_paths" "$sidebar_raw" <<'PYEOF'
 import os
 import sys
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 from collections import defaultdict
 
 MERGE      = os.environ['MERGE'] == '1'
@@ -108,6 +108,22 @@ def sidebar_url_to_path(url):
     p = unquote(url).removeprefix('file://').rstrip('/')
     return p if p else None
 
+# dockfile ではホームを "~" で書く（絶対パスも読める）。比較は展開した形で行う
+HOME     = os.environ['HOME']
+HOME_URL = 'file://' + quote(HOME)
+
+def expand_path(p):
+    return HOME + p[1:] if p == '~' or p.startswith('~/') else p
+
+def expand_url(u):
+    return HOME_URL + u[len('file://~'):] if u.startswith('file://~/') else u
+
+def contract_path(p):
+    return '~' + p[len(HOME):] if p == HOME or p.startswith(HOME + '/') else p
+
+def contract_url(u):
+    return 'file://~' + u[len(HOME_URL):] if u.startswith(HOME_URL + '/') else u
+
 # ── 既存 dockfile を読み込み ───────────────────────────────────────────────────
 old_dock_paths = []
 old_sidebar    = []  # [(name, url), ...]
@@ -115,9 +131,9 @@ if dock_file.exists():
     for line in dock_file.read_text().splitlines():
         parts = line.split('\t')
         if parts[0] == 'dock' and len(parts) >= 2:
-            old_dock_paths.append(parts[1])
+            old_dock_paths.append(expand_path(parts[1]))
         elif parts[0] == 'sidebar' and len(parts) >= 3:
-            old_sidebar.append((parts[1], parts[2]))
+            old_sidebar.append((parts[1], expand_url(parts[2])))
 
 # ── Dock アプリ: 順序を保持しながらマージ ─────────────────────────────────────
 # 非ローカルエントリ（他マシン向け）を直前のローカルエントリ（アンカー）に紐付ける
@@ -199,6 +215,8 @@ if removed and not MERGE and not YES:
     sys.exit(2)
 
 # ── dockfile に書き出し ────────────────────────────────────────────────────────
+lines = [f'dock\t{contract_path(p)}' for p in merged_dock]
+lines += [f'sidebar\t{n}\t{contract_url(u)}' for n, u in merged_sidebar]
 dock_file.write_text('\n'.join(lines) + '\n')
 PYEOF
 
