@@ -6,8 +6,8 @@
 # 動作:
 #   1. brew bundle dump を1回だけ実行して Brewfile.dump（システム実態）を作る。
 #      --yes の確認と書き込みは、同じ dump と同じ時点の Brewfile / Brewfile.local を使う。
-#      書き込み前にどちらかが変更されていれば、何も書かずに中止する
-#      同時実行はロックで防ぐ
+#      書き込みは一時ファイルとの入れ替えで行い、入れ替えた時点でどちらかが変更されていれば、
+#      両方を元に戻して中止する。同時実行はロックで防ぐ
 #   4. 全セクションのエントリをアルファベット順にソート
 #   5. 重複除去
 #   6. Brewfile.local を整合：
@@ -88,8 +88,12 @@ cp "$BREWFILE" "$WORK_DIR/Brewfile"
 # ── Brewfile / Brewfile.local を dump と同期する（DRY_RUN=1 なら表示のみ） ────
 run_sync() {
   BREWFILE_DUMP="$DUMP_FILE" SNAPSHOT_DIR="$WORK_DIR" python3 << 'PYEOF'
+import ctypes
 import os
 import re
+import shutil
+import sys
+import tempfile
 
 BREWFILE       = os.environ['BREWFILE']
 BREWFILE_DUMP  = os.environ['BREWFILE_DUMP']
@@ -290,18 +294,62 @@ for header, entries in sections:
     output.extend(sort_section(entries))
 
 
-def write(path, content):
-    with open(path, 'wb') as f:
-        f.write(content)
+def exchange(a, b):
+    """2つのファイルを一度に入れ替える（どちらのパスも途中でなくならない）。"""
+    libc = ctypes.CDLL(None, use_errno=True)
+    a, b = os.fsencode(a), os.fsencode(b)
+    if sys.platform == 'darwin':
+        failed = libc.renamex_np(a, b, 2)  # RENAME_SWAP
+    else:
+        failed = libc.renameat2(-100, a, -100, b, 2)  # AT_FDCWD, RENAME_EXCHANGE
+    if failed:
+        raise OSError(ctypes.get_errno(), 'ファイルを入れ替えられません', os.fsdecode(b))
+
+
+def publish(targets):
+    """[(path, 読んだ時点の内容, 新しい内容)] を書く。途中で保存されていれば全部を元に戻して中止する。
+
+    入れ替えで手元に来たファイルが、書き込む瞬間まで path にあった内容になる。
+    それが読んだ時点と違えば、直前に保存されている。
+    """
+    staged = []
+    swapped = []
+    try:
+        for path, old, new in targets:
+            path = os.path.realpath(path)
+            fd, tmp = tempfile.mkstemp(prefix=os.path.basename(path) + '.sync-',
+                                       dir=os.path.dirname(path))
+            staged.append((path, tmp, old, new))
+            with open(fd, 'wb') as f:
+                f.write(new)
+            shutil.copymode(path, tmp)
+        for path, tmp, old, new in staged:
+            exchange(tmp, path)
+            swapped.append((path, tmp, new))
+            if content_of(tmp) != old:
+                raise SystemExit(CHANGED)
+    except BaseException:
+        for path, tmp, new in swapped:
+            exchange(tmp, path)
+            if content_of(tmp) != new:  # 戻すまでの間にも保存された: 新しいほうを path に残す
+                exchange(tmp, path)
+        raise
+    finally:
+        for path, tmp, old, new in staged:
+            if content_of(tmp) in (old, new):
+                os.remove(tmp)
+            else:
+                print(f'warning: {path} に保存された内容を {tmp} に残しました', file=sys.stderr)
 
 
 if not DRY_RUN:
     if (content_of(BREWFILE) != content_of(SNAPSHOT)
             or content_of(BREWFILE_LOCAL) != content_of(SNAPSHOT_LOCAL)):
         raise SystemExit(CHANGED)
-    write(BREWFILE, render(output))
+    targets = [(BREWFILE, content_of(SNAPSHOT), render(output))]
     if local_lines is not None:
-        write(BREWFILE_LOCAL, render(local_output))
+        targets.append((BREWFILE_LOCAL, content_of(SNAPSHOT_LOCAL), render(local_output)))
+    publish([t for t in targets if t[1] != t[2]])
 
 suffix = ' (dry-run: 変更していません)' if DRY_RUN else ''
 label = 'merged' if ADD_ONLY else 'synced'
