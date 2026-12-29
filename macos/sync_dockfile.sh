@@ -127,8 +127,10 @@ def contract_url(u):
 # ── 既存 dockfile を読み込み ───────────────────────────────────────────────────
 old_dock_paths = []
 old_sidebar    = []  # [(name, url), ...]
+raw_lines      = []  # 展開前の行（表記だけの書き換えを示すため）
 if dock_file.exists():
     for line in dock_file.read_text().splitlines():
+        raw_lines.append(line)
         parts = line.split('\t')
         if parts[0] == 'dock' and len(parts) >= 2:
             old_dock_paths.append(expand_path(parts[1]))
@@ -205,6 +207,13 @@ removed = [line for line in old_lines if line not in lines]
 for line in removed:
     print(f'[remove] {line}')
 
+# 書き出す内容はホーム配下を "~" にする。項目が同じで表記だけ変わる行も予定に出す
+out_lines = [f'dock\t{contract_path(p)}' for p in merged_dock]
+out_lines += [f'sidebar\t{n}\t{contract_url(u)}' for n, u in merged_sidebar]
+for line, out in zip(lines, out_lines):
+    if line in old_lines and out not in raw_lines:
+        print(f'[rewrite] {out}')
+
 if DRY_RUN:
     print('[dry-run] dockfile は変更していません')
     sys.exit(0)
@@ -215,9 +224,7 @@ if removed and not MERGE and not YES:
     sys.exit(2)
 
 # ── dockfile に書き出し ────────────────────────────────────────────────────────
-lines = [f'dock\t{contract_path(p)}' for p in merged_dock]
-lines += [f'sidebar\t{n}\t{contract_url(u)}' for n, u in merged_sidebar]
-dock_file.write_text('\n'.join(lines) + '\n')
+dock_file.write_text('\n'.join(out_lines) + '\n')
 PYEOF
 
 [[ "$DRY_RUN" -eq 0 ]] || exit 0
