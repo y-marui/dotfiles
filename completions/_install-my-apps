@@ -3,7 +3,7 @@
 _install-my-apps_apps() {
   local build_dir="${INSTALL_MY_APPS_BUILD_DIR:-$HOME/Library/Mobile Documents/com~apple~CloudDocs/Build}"
   local -a apps
-  for dmg in "$build_dir"/Swift/*.dmg(N) "$build_dir"/Tauri/*.dmg(N) "$build_dir"/*.dmg(N); do
+  for dmg in "$build_dir"/Swift/*.dmg(N) "$build_dir"/Tauri/*.dmg(N) "$build_dir"/Forks/*.dmg(N) "$build_dir"/*.dmg(N); do
     apps+=("${${dmg##*/}%.dmg}")
   done
   apps=("${(@u)apps}")

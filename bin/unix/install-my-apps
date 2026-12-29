@@ -28,14 +28,15 @@
 #   同じときだけ。新旧の両方にあるときは削除せず知らせる。環境変数
 #   INSTALL_MY_APPS_MIGRATE_OLD=0 でも切れる。全 Mac の移行が済んだら既定を OFF にする
 #   （ロジックは残す）
-# 環境変数 INSTALL_MY_APPS_SWIFT_DIR / INSTALL_MY_APPS_TAURI_DIR:
+# 環境変数 INSTALL_MY_APPS_SWIFT_DIR / INSTALL_MY_APPS_TAURI_DIR / INSTALL_MY_APPS_FORKS_DIR:
 #   種類ごとの入れ先を変える（/Applications 直下に入れたいときは /Applications を指定）
 # -h, --help フラグ:
 #   このヘルプを表示
 #
-# インストール先: Swift のアプリは /Applications/My Swift、Tauri のアプリは /Applications/My Tauri
+# インストール先: Swift のアプリは /Applications/My Swift、Tauri のアプリは /Applications/My Tauri、
+# fork して直したアプリは /Applications/My Forks
 # （App Store 版と同名でも衝突しないよう、/Applications 直下とは分ける）。
-# 種類は DMG の置き場で決まる: iCloud の Build/Swift/*.dmg と Build/Tauri/*.dmg。
+# 種類は DMG の置き場で決まる: iCloud の Build/Swift/*.dmg、Build/Tauri/*.dmg、Build/Forks/*.dmg。
 # 移行前の Build 直下の DMG は Swift として扱う（Build/Swift へ移すこと）。
 
 set -euo pipefail
@@ -47,6 +48,7 @@ readonly APPS_ROOT="${INSTALL_MY_APPS_APPS_ROOT:-/Applications}"
 # INSTALL_MY_APPS_SWIFT_DIR=/Applications のように指定する（旧い置き場の整理は、入れ先と同じなので行わない）
 readonly SWIFT_APPS_DIR="${INSTALL_MY_APPS_SWIFT_DIR:-$APPS_ROOT/My Swift}"
 readonly TAURI_APPS_DIR="${INSTALL_MY_APPS_TAURI_DIR:-$APPS_ROOT/My Tauri}"
+readonly FORKS_APPS_DIR="${INSTALL_MY_APPS_FORKS_DIR:-$APPS_ROOT/My Forks}"
 
 # 移行期間の措置（旧い置き場の自作アプリの削除）の既定。全 Mac の移行が済んだら 0 にする。
 readonly MIGRATE_OLD_DEFAULT="${INSTALL_MY_APPS_MIGRATE_OLD:-1}"
@@ -56,11 +58,12 @@ installed_paths=()
 both_exist=" "
 dmg_files=()
 
-# DMG の置き場から種類を決める: Build/Tauri は Tauri、それ以外（Build/Swift と、
-# 移行前の Build 直下）は Swift
+# DMG の置き場から種類を決める: Build/Tauri は Tauri、Build/Forks は Forks、それ以外
+# （Build/Swift と、移行前の Build 直下）は Swift
 kind_of_dmg() {
     case "$(dirname "$1")" in
         "$BUILD_DIR/Tauri") echo tauri ;;
+        "$BUILD_DIR/Forks") echo forks ;;
         *) echo swift ;;
     esac
 }
@@ -68,14 +71,15 @@ kind_of_dmg() {
 apps_dir_of_dmg() {
     case "$(kind_of_dmg "$1")" in
         tauri) echo "$TAURI_APPS_DIR" ;;
+        forks) echo "$FORKS_APPS_DIR" ;;
         *) echo "$SWIFT_APPS_DIR" ;;
     esac
 }
 
-# DMG を dmg_files に集める。同じ名前が Build/Swift か Build/Tauri にもある Build 直下の DMG は使わない
+# DMG を dmg_files に集める。同じ名前が種類ごとのフォルダにもある Build 直下の DMG は使わない
 collect_dmgs() {
     local dir dmg name
-    for dir in "$BUILD_DIR/Swift" "$BUILD_DIR/Tauri"; do
+    for dir in "$BUILD_DIR/Swift" "$BUILD_DIR/Tauri" "$BUILD_DIR/Forks"; do
         for dmg in "$dir"/*.dmg; do
             [[ -f "$dmg" ]] && dmg_files+=("$dmg")
         done
@@ -83,15 +87,15 @@ collect_dmgs() {
     for dmg in "$BUILD_DIR"/*.dmg; do
         [[ -f "$dmg" ]] || continue
         name=$(basename "$dmg")
-        [[ -f "$BUILD_DIR/Swift/$name" || -f "$BUILD_DIR/Tauri/$name" ]] && continue
+        [[ -f "$BUILD_DIR/Swift/$name" || -f "$BUILD_DIR/Tauri/$name" || -f "$BUILD_DIR/Forks/$name" ]] && continue
         dmg_files+=("$dmg")
     done
 }
 
-# アプリ名から DMG を探す（Swift → Tauri → 移行前の Build 直下の順）
+# アプリ名から DMG を探す（Swift → Tauri → Forks → 移行前の Build 直下の順）
 find_dmg() {
     local name="$1" dir
-    for dir in "$BUILD_DIR/Swift" "$BUILD_DIR/Tauri" "$BUILD_DIR"; do
+    for dir in "$BUILD_DIR/Swift" "$BUILD_DIR/Tauri" "$BUILD_DIR/Forks" "$BUILD_DIR"; do
         if [[ -f "$dir/$name.dmg" ]]; then
             echo "$dir/$name.dmg"
             return 0
@@ -252,7 +256,7 @@ uninstall_app() {
 
     echo ""
     echo "==> $app_name をアンインストール"
-    for dir in "$SWIFT_APPS_DIR" "$TAURI_APPS_DIR"; do
+    for dir in "$SWIFT_APPS_DIR" "$TAURI_APPS_DIR" "$FORKS_APPS_DIR"; do
         app_path="$dir/${app_name}.app"
         if [[ -d "$app_path" ]]; then
             found=true
@@ -262,7 +266,7 @@ uninstall_app() {
         fi
     done
     if ! $found; then
-        echo "  スキップ: $SWIFT_APPS_DIR と $TAURI_APPS_DIR に ${app_name}.app が見つかりません"
+        echo "  スキップ: $SWIFT_APPS_DIR、$TAURI_APPS_DIR、$FORKS_APPS_DIR に ${app_name}.app が見つかりません"
     fi
     # 旧い置き場のアプリは、他の（App Store 版などの）同名アプリかもしれないので、ここでは消さない
     if [[ -d "$APPS_ROOT/${app_name}.app" ]]; then
@@ -459,12 +463,12 @@ if $uninstall; then
 fi
 
 check_icloud_sync "$BUILD_DIR"
-for kind_dir in "$BUILD_DIR/Swift" "$BUILD_DIR/Tauri"; do
+for kind_dir in "$BUILD_DIR/Swift" "$BUILD_DIR/Tauri" "$BUILD_DIR/Forks"; do
     [[ -d "$kind_dir" ]] && check_icloud_sync "$kind_dir"
 done
 
 echo "Build フォルダ: $BUILD_DIR"
-echo "インストール先: ${SWIFT_APPS_DIR}（Swift）、${TAURI_APPS_DIR}（Tauri）"
+echo "インストール先: ${SWIFT_APPS_DIR}（Swift）、${TAURI_APPS_DIR}（Tauri）、${FORKS_APPS_DIR}（Forks）"
 if $migrate_old; then
     echo "旧い置き場の整理: ON（移行期間の措置。--no-migrate-old で切れます）"
 fi

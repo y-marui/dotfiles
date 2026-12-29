@@ -374,19 +374,23 @@ pullの実装を`git-pull-all`だけに置き、`ghq-pull`・`ghq-update`・`git
 
 `bin/unix/install-my-apps`は、iCloud Driveの`Build`フォルダのDMGから自作アプリをインストールする（macOS専用）。
 
-- **インストール先**: Swiftのアプリは`/Applications/My Swift`、Tauriのアプリは`/Applications/My Tauri`。
+- **インストール先**: Swiftのアプリは`/Applications/My Swift`、Tauriのアプリは`/Applications/My Tauri`、
+  forkして直したアプリは`/Applications/My Forks`。
   自作アプリが増えても`/Applications`直下を散らかさず、App Store版と同名でも衝突しないため。
-- **入れ先を変える**: 環境変数`INSTALL_MY_APPS_SWIFT_DIR`・`INSTALL_MY_APPS_TAURI_DIR`で種類ごとの入れ先を変えられる。
+- **入れ先を変える**: 環境変数`INSTALL_MY_APPS_SWIFT_DIR`・`INSTALL_MY_APPS_TAURI_DIR`・`INSTALL_MY_APPS_FORKS_DIR`で種類ごとの入れ先を変えられる。
   `/Applications`直下に入れたいときは`/Applications`を指定する（入れ先が旧い置き場そのものなので、旧い置き場の整理は行わない）。
-- **種類の決め方**: DMGの置き場で決める。`Build/Swift/*.dmg`と`Build/Tauri/*.dmg`。移行前の`Build`直下のDMGは
-  Swift扱いにして、`Build/Swift`へ移すよう知らせる。同じ名前が`Build/Swift`か`Build/Tauri`にもあるときは、
-  `Build`直下のものを使わない。
+- **種類の決め方**: DMGの置き場で決める。`Build/Swift/*.dmg`、`Build/Tauri/*.dmg`、`Build/Forks/*.dmg`。移行前の`Build`直下のDMGは
+  Swift扱いにして、`Build/Swift`へ移すよう知らせる。同じ名前が`Build/Swift`・`Build/Tauri`・`Build/Forks`の
+  いずれかにもあるときは、`Build`直下のものを使わない。
+- **DMGの名前**: DMGのファイル名（拡張子を除く）をアプリ名とみなす。`<アプリ名>.app`のDMGは`<アプリ名>.dmg`にする
+  （例: `Audiveris.dmg`）。違う名前だと、名前指定・再インストール・アンインストールと、
+  新旧の両方にあるアプリの保護が効かない。
 - **旧い置き場の整理（移行期間の措置）**: `--migrate-old`（既定はON。`--no-migrate-old`か環境変数
   `INSTALL_MY_APPS_MIGRATE_OLD=0`で切る）のとき、`/Applications`直下に残っている同じ自作アプリを、インストール時に
   削除する。削除するのは次のすべてを満たすときだけ: この実行の前から新旧の両方にあったのではない／Mac App Store版でない
   （`_MASReceipt`が無い）／バンドルIDがインストールするアプリと同じ。両方にあったときは、削除せず知らせる（再インストール
   モードでも、実行前の状態で判定する）。全Macの移行が済んだら既定をOFFにする（ロジックは残す）。
-- **アンインストール**: 新しい置き場（My Swift・My Tauri）のアプリを削除する。旧い置き場に同名のアプリが残っていても、
+- **アンインストール**: 新しい置き場（My Swift・My Tauri・My Forks）のアプリを削除する。旧い置き場に同名のアプリが残っていても、
   App Store版などの別のアプリかもしれないので消さず、知らせる。
 - **回帰テスト**: [scripts/test-install-my-apps.sh](../scripts/test-install-my-apps.sh)。Buildフォルダと
   Applicationsを一時ディレクトリに差し替える環境変数`INSTALL_MY_APPS_BUILD_DIR`・`INSTALL_MY_APPS_APPS_ROOT`を使い、
