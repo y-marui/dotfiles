@@ -18,6 +18,8 @@ BUILD="$WORK/build"
 APPS="$WORK/apps"
 export INSTALL_MY_APPS_BUILD_DIR="$BUILD"
 export INSTALL_MY_APPS_APPS_ROOT="$APPS"
+# 呼び出し元の入れ先指定が残っていると、一時ディレクトリの外へ書き込むので外す
+unset INSTALL_MY_APPS_SWIFT_DIR INSTALL_MY_APPS_TAURI_DIR INSTALL_MY_APPS_FORKS_DIR INSTALL_MY_APPS_MIGRATE_OLD
 
 check() {
   local label="$1"
@@ -168,6 +170,75 @@ reset
 make_dmg "$BUILD/Tauri" "Rho" "test.rho"
 INSTALL_MY_APPS_TAURI_DIR="$WORK/elsewhere" run >/dev/null
 check "INSTALL_MY_APPS_TAURI_DIR changes the Tauri folder" exists "$WORK/elsewhere/Rho.app"
+
+# ── Forks ───────────────────────────────────────────
+reset
+make_dmg "$BUILD/Forks" "Sigma" "test.sigma"
+out=$(run)
+check "Forks DMG goes to My Forks" exists "$APPS/My Forks/Sigma.app"
+check "a Forks app is not placed in My Swift" missing "$APPS/My Swift/Sigma.app"
+check "the Forks folder is shown" contains "$out" "My Forks"
+out=$(run)
+check "an unchanged Forks app is skipped" contains "$out" "最新版がインストール済み"
+out=$(run --force)
+check "--force reinstalls a Forks app" contains "$out" "インストール済み: Sigma"
+out=$(run --uninstall)
+check "uninstall without names removes the app from My Forks" missing "$APPS/My Forks/Sigma.app"
+
+reset
+make_dmg "$BUILD/Forks" "Tau" "test.tau"
+make_dmg "$BUILD/Swift" "Alpha" "test.alpha"
+run Tau >/dev/null
+check "a named app finds its DMG in the Forks folder" exists "$APPS/My Forks/Tau.app"
+check "only the named Forks app is installed" missing "$APPS/My Swift/Alpha.app"
+run --uninstall Tau >/dev/null
+check "uninstall with a name removes the app from My Forks" missing "$APPS/My Forks/Tau.app"
+
+reset
+make_dmg "$BUILD" "Upsilon" "test.old"
+make_dmg "$BUILD/Forks" "Upsilon" "test.new"
+run >/dev/null
+check "Build/Forks wins over a same-named DMG in Build" missing "$APPS/My Swift/Upsilon.app"
+check "and the Forks DMG is installed" exists "$APPS/My Forks/Upsilon.app"
+
+reset
+make_dmg "$BUILD/Forks" "Phi" "test.phi"
+INSTALL_MY_APPS_FORKS_DIR="$WORK/forks-elsewhere" run >/dev/null
+check "INSTALL_MY_APPS_FORKS_DIR changes the Forks folder" exists "$WORK/forks-elsewhere/Phi.app"
+check "and nothing goes to My Forks" missing "$APPS/My Forks/Phi.app"
+
+reset
+make_dmg "$BUILD/Forks" "Chi" "test.chi"
+make_app "$APPS" "Chi" "test.chi"
+run >/dev/null
+check "migration applies to Forks" missing "$APPS/Chi.app"
+
+reset
+make_dmg "$BUILD/Forks" "Psi" "test.psi"
+make_app "$APPS" "Psi" "other.psi"
+run >/dev/null
+check "a Forks install keeps an old copy with another bundle id" exists "$APPS/Psi.app"
+
+reset
+make_dmg "$BUILD/Forks" "Omega" "test.omega"
+make_app "$APPS" "Omega" "test.omega" mas
+run >/dev/null
+check "a Forks install keeps an App Store copy" exists "$APPS/Omega.app"
+
+reset
+make_dmg "$BUILD/Forks" "Digamma" "test.digamma"
+make_app "$APPS" "Digamma" "test.digamma"
+make_app "$APPS/My Forks" "Digamma" "test.digamma"
+run --reinstall >/dev/null
+check "a Forks reinstall keeps the old copy when both places had it" exists "$APPS/Digamma.app"
+
+# Build/Forks がない Mac（上の各テストも、使わない種類のフォルダはない）
+reset
+make_dmg "$BUILD/Swift" "Koppa" "test.koppa"
+status=0
+run >/dev/null || status=$?
+check "a missing Build/Forks is not an error" [ "$status" = 0 ]
+check "and Build/Forks is not created" missing "$BUILD/Forks"
 
 # ── 同バージョンはスキップ ──────────────────────────
 reset
