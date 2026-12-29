@@ -174,7 +174,7 @@ def reconcile(line, prefix):
             return dump_entries[new_key], new_key
         change = f'mas "{name_of(line)}": id {key[1]} -> {new_id}'
         if ADD_ONLY:
-            print(f"[{prefix}differs]{' ' if prefix else '   '}{change} (記載の id を維持)")
+            print(f"[{prefix}differs]{' ' if prefix else '   '}{change} (記載の id を残し、インストール済みの id を別の行に追加)")
             return line, key
         print(f"[{prefix}update]{' ' if prefix else '    '}{change}")
         found = MAS_ID.search(line)
@@ -217,6 +217,7 @@ for line in lines:
 local_output = []
 local_keys = set()
 local_removed = 0
+local_added = 0
 for line in local_lines or []:
     if entry_key(line) is None:
         local_output.append(line)
@@ -231,13 +232,19 @@ for line in local_lines or []:
     if key in seen_keys:
         print(f'[local remove] {line.rstrip()} (Brewfile に昇格済)')
         local_removed += 1
-    else:
-        local_output.append(new_line)
+        continue
+    local_output.append(new_line)
+    # merge で記載の id を残した行には、インストール済みの id の行を続けて足す
+    installed = ('mas-id', resolved.get(key))
+    if installed in dump_entries and installed not in local_keys:
+        local_keys.add(installed)
+        local_output.append(dump_entries[installed])
+        local_added += 1
+        print(f'[local add] {dump_entries[installed].rstrip()}')
 
 # ── Brewfile にないエントリを 未分類 セクションへ追加 ─────────────────────────
-# Brewfile.local にあるもの、記載行に対応づけた id は除く
-used = seen_keys | local_keys | {('mas-id', i) for i in resolved.values()}
-new_entries = [line for key, line in dump_entries.items() if key not in used]
+# Brewfile.local にあるものは除く
+new_entries = [line for key, line in dump_entries.items() if key not in seen_keys | local_keys]
 if new_entries:
     unclassified = next((e for h, e in sections if '未分類' in h), None)
     if unclassified is None:
@@ -310,7 +317,8 @@ if updated:
 print(f'\nBrewfile {label}: +{added} added / -{removed} removed{suffix}')
 
 if local_lines is not None:
-    print(f'Brewfile.local synced: -{local_removed} removed{suffix}')
+    print(f'Brewfile.local {"merged" if ADD_ONLY else "synced"}: '
+          f'+{local_added} added / -{local_removed} removed{suffix}')
 PYEOF
 }
 
