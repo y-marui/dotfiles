@@ -565,6 +565,24 @@ check "dock sync --yes は実機の項目を追加する" contains "$(cat "$DOCK
 run_dots dock sync
 check "削除がなければ dock sync は --yes なしで成功する" eq "$RC" 0
 
+# ホーム配下は "~" で書き出し、"~" でも絶対パスでも同じ項目として扱う
+mkdir -p "$HOME/Stack"
+printf '%s\n' "$HOME/Stack" > "$STATE/dock"
+printf 'Stack -> file://%s/Stack/\n' "$HOME" > "$STATE/sidebar"
+printf 'dock\t%s/Stack\nsidebar\tStack\tfile://%s/Stack/\n' "$HOME" "$HOME" > "$DOCKFILE"
+tilde=$'dock\t~/Stack\nsidebar\tStack\tfile://~/Stack/'
+run_dots dock sync --dry-run
+check "dock sync --dry-run は ~ への書き換え予定を表示する" contains "$OUT" "[rewrite] dock"$'\t'"~/Stack"
+run_dots dock sync
+check "dock sync は絶対パスを削除扱いせず --yes なしで成功する" eq "$RC" 0
+check "dock sync はホーム配下を ~ で書き出す" eq "$(cat "$DOCKFILE")" "$tilde"
+run_dots dock sync --dry-run
+check "表記が変わらなければ書き換え予定を出さない" not_contains "$OUT" "[rewrite]"
+run_dots dock merge
+check "dock merge は ~ の項目を重複させない" eq "$(cat "$DOCKFILE")" "$tilde"
+run_dots dock diff --exit-code
+check "dock diff は ~ の項目を実機と一致と判定する" eq "$RC" 0
+
 # ── shortcuts（適用計画は純粋関数なので直接検証する） ─────────────────────────
 section "shortcuts: 適用計画（plan_apply / plan_sync）"
 if python3 - "$REPO/macos" <<'PYTEST'

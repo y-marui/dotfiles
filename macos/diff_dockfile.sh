@@ -38,11 +38,20 @@ MODE="$MODE" DOCK_FILE="$DOCK_FILE" DOCK_CACHE="$DOCK_CACHE" \
 python3 << 'PYEOF'
 import os, sys
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 DOCK_FILE  = os.environ['DOCK_FILE']
 DOCK_CACHE = os.environ['DOCK_CACHE']
 MODE       = os.environ['MODE']
+
+HOME = os.environ['HOME']
+
+def expand_path(p):
+    """dockfile の "~" 表記を $HOME に展開する"""
+    return HOME + p[1:] if p == '~' or p.startswith('~/') else p
+
+def expand_url(u):
+    return 'file://' + quote(HOME) + u[len('file://~'):] if u.startswith('file://~/') else u
 
 def parse_dock_file(path):
     apps    = []
@@ -53,9 +62,9 @@ def parse_dock_file(path):
             if len(parts) < 2:
                 continue
             if parts[0] == 'dock':
-                apps.append(parts[1])
+                apps.append(expand_path(parts[1]))
             elif parts[0] == 'sidebar' and len(parts) >= 3:
-                sidebar[parts[1]] = parts[2]
+                sidebar[parts[1]] = expand_url(parts[2])
     return apps, sidebar
 
 def url_to_path(url):
