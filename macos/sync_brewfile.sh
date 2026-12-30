@@ -364,8 +364,9 @@ if not DRY_RUN:
     targets = [(BREWFILE, content_of(SNAPSHOT), render(output))]
     if local_lines is not None:
         targets.append((BREWFILE_LOCAL, content_of(SNAPSHOT_LOCAL), render(local_output)))
-    # 入れ替えと記録の間で中断すると戻せず、退避した元の内容も消えるので、Ctrl-C は受け付けない
-    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    # 書き戻しの途中で終わると片方だけが更新されるので、Ctrl-C と終了シグナルは受け付けない
+    for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(number, signal.SIG_IGN)
     publish([t for t in targets if t[1] != t[2]])
 
 suffix = ' (dry-run: 変更していません)' if DRY_RUN else ''
