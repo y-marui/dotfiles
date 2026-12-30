@@ -537,6 +537,11 @@ for target in "$BREWFILE" "$LOCALFILE"; do
   check "照合の後に $name が保存されると Brewfile.local を更新しない" contains "$(cat "$LOCALFILE")" 'brew "gone-local"'
 done
 reset_race
+rm "$LOCALFILE"
+PYTHONPATH="$WORK/hook" SAVE_AT=write SAVE_FILES="$LOCALFILE" run_dots brew sync --yes
+check "書き換えない Brewfile.local が照合の後に作られても brew sync は失敗する" eq "$RC" 1
+check "そのとき Brewfile は更新しない" not_contains "$(cat "$BREWFILE")" 'brew "fresh"'
+reset_race
 PYTHONPATH="$WORK/hook" SAVE_AT=swap SAVE_FILES="$BREWFILE:$LOCALFILE" run_dots brew sync --yes
 check "入れ替えの途中で両方が保存されると brew sync は失敗する" eq "$RC" 1
 check "入れ替えた後の Brewfile への保存も残る" contains "$(cat "$BREWFILE")" 'brew "edited"'

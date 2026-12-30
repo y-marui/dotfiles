@@ -320,6 +320,8 @@ def publish(targets):
     kept = set()  # 元に戻せなかったファイルの退避先。消さない
     try:
         for path, old, new in targets:
+            if old == new:
+                continue
             path = os.path.realpath(path)
             fd, tmp = tempfile.mkstemp(prefix=os.path.basename(path) + '.sync-',
                                        dir=os.path.dirname(path))
@@ -331,6 +333,10 @@ def publish(targets):
             exchange(tmp, path)
             swapped.append((path, tmp, new))
             if content_of(tmp) != old:
+                raise SystemExit(CHANGED)
+        # 書き換えないファイル（元から無いものを含む）への保存も、結果が古くなるので中止する
+        for path, old, new in targets:
+            if old == new and content_of(path) != old:
                 raise SystemExit(CHANGED)
     except BaseException:
         for path, tmp, new in swapped:
@@ -361,13 +367,13 @@ if not DRY_RUN:
     if (content_of(BREWFILE) != content_of(SNAPSHOT)
             or content_of(BREWFILE_LOCAL) != content_of(SNAPSHOT_LOCAL)):
         raise SystemExit(CHANGED)
-    targets = [(BREWFILE, content_of(SNAPSHOT), render(output))]
-    if local_lines is not None:
-        targets.append((BREWFILE_LOCAL, content_of(SNAPSHOT_LOCAL), render(local_output)))
+    targets = [(BREWFILE, content_of(SNAPSHOT), render(output)),
+               (BREWFILE_LOCAL, content_of(SNAPSHOT_LOCAL),
+                None if local_lines is None else render(local_output))]
     # 書き戻しの途中で終わると片方だけが更新されるので、Ctrl-C と終了シグナルは受け付けない
     for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(number, signal.SIG_IGN)
-    publish([t for t in targets if t[1] != t[2]])
+    publish(targets)
 
 suffix = ' (dry-run: 変更していません)' if DRY_RUN else ''
 label = 'merged' if ADD_ONLY else 'synced'
