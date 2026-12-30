@@ -371,7 +371,14 @@ check_kept_lines merge
 check "brew merge は mas の id の違いを表示する" contains "$OUT" '[differs]   mas "Kept": id 1 -> 9'
 check "brew merge は記載の mas の id を残す" contains "$(cat "$BREWFILE")" $'mas "Kept", id: 1\n'
 check "brew merge は Brewfile.local の違いを表示する" contains "$OUT" '[local differs] mas "Local": id 3 -> 7'
-check "brew merge は Brewfile.local の id を残す" eq "$(cat "$LOCALFILE")" $'# local\nmas "Local", id: 3'
+check "brew merge はインストール済みの mas の id を別の行に足す" contains "$(cat "$BREWFILE")" 'mas "Kept", id: 9'
+check "brew merge は Brewfile.local の id を残し、インストール済みの id を足す" \
+  eq "$(cat "$LOCALFILE")" $'# local\nmas "Local", id: 3\nmas "Local", id: 7'
+check "brew merge は Brewfile.local のアプリを Brewfile に足さない" not_contains "$(cat "$BREWFILE")" 'mas "Local"'
+merged="$(cat "$BREWFILE" "$LOCALFILE")"
+run_dots brew merge
+check "2回目の brew merge は何も変えない" eq "$(cat "$BREWFILE" "$LOCALFILE")" "$merged"
+check "2回目の brew merge は id の違いを表示しない" not_contains "$OUT" "differs]"
 
 reset_mas
 run_dots brew sync --dry-run
