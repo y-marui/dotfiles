@@ -92,6 +92,7 @@ import ctypes
 import os
 import re
 import shutil
+import signal
 import sys
 import tempfile
 
@@ -363,6 +364,8 @@ if not DRY_RUN:
     targets = [(BREWFILE, content_of(SNAPSHOT), render(output))]
     if local_lines is not None:
         targets.append((BREWFILE_LOCAL, content_of(SNAPSHOT_LOCAL), render(local_output)))
+    # 入れ替えと記録の間で中断すると戻せず、退避した元の内容も消えるので、Ctrl-C は受け付けない
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
     publish([t for t in targets if t[1] != t[2]])
 
 suffix = ' (dry-run: 変更していません)' if DRY_RUN else ''
