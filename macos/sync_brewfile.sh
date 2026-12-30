@@ -249,7 +249,8 @@ for line in local_lines or []:
 
 # ── Brewfile にないエントリを 未分類 セクションへ追加 ─────────────────────────
 # Brewfile.local にあるものは除く
-new_entries = [line for key, line in dump_entries.items() if key not in seen_keys | local_keys]
+used = seen_keys | local_keys
+new_entries = [line for key, line in dump_entries.items() if key not in used]
 if new_entries:
     unclassified = next((e for h, e in sections if '未分類' in h), None)
     if unclassified is None:
