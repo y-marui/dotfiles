@@ -477,6 +477,7 @@ rm -f "$STUBS/cp" "$LOCALFILE"
 # 照合の後の保存: Python がファイルを開く瞬間に割り込んで宣言ファイルを変える
 #   SAVE_AT=write  照合の後、宣言ファイルの隣か宣言ファイルそのものを最初に書き込みで開く直前
 #   SAVE_AT=swap   Brewfile を入れ替えた直後（入れ替えた一時ファイルを読む直前）
+#   SAVE_AT=gone   Brewfile.local を入れ替えた直後。手元に来た内容を書き換え、Brewfile を消す
 mkdir -p "$WORK/hook"
 cat > "$WORK/hook/sitecustomize.py" <<'PY'
 import os
@@ -491,6 +492,14 @@ def hook(event, args):
         return
     name = os.path.basename(args[0])
     writing = args[2] & (os.O_WRONLY | os.O_RDWR)
+    if at == 'gone':
+        if not writing and name.startswith('Brewfile.local.sync-'):
+            drop = pending.pop()
+            pending.clear()
+            with open(args[0], 'a', encoding='utf-8') as f:
+                f.write('brew "edited"\n')
+            os.remove(drop)
+        return
     if at == 'write':
         hit = writing and name.startswith('Brewfile')
     else:
@@ -525,6 +534,18 @@ PYTHONPATH="$WORK/hook" SAVE_AT=swap SAVE_FILES="$BREWFILE:$LOCALFILE" run_dots 
 check "入れ替えの途中で両方が保存されると brew sync は失敗する" eq "$RC" 1
 check "入れ替えた後の Brewfile への保存も残る" contains "$(cat "$BREWFILE")" 'brew "edited"'
 check "入れ替える前の Brewfile.local への保存も残る" contains "$(cat "$LOCALFILE")" 'brew "edited"'
+check "戻せないファイルがあれば、何も書いていないとは表示しない" not_contains "$OUT" '何も書かずに'
+check "戻せなかった Brewfile の元の内容を残す" \
+  eq "$(cat "$BREWFILE".sync-*)" $'# ── 基本 ──\nbrew "kept"'
+rm -f "$BREWFILE".sync-*
+reset_race
+PYTHONPATH="$WORK/hook" SAVE_AT=gone SAVE_FILES="$BREWFILE" run_dots brew sync --yes
+check "Brewfile を戻せなくても brew sync は失敗する" eq "$RC" 1
+check "Brewfile を戻せなくても Brewfile.local は戻す" \
+  eq "$(cat "$LOCALFILE")" $'brew "gone-local"\nbrew "edited"'
+check "消された Brewfile の元の内容を残す" \
+  eq "$(cat "$BREWFILE".sync-*)" $'# ── 基本 ──\nbrew "kept"'
+rm -f "$BREWFILE".sync-*
 reset_race
 chmod 640 "$BREWFILE"
 mv "$LOCALFILE" "$WORK/linked.local"

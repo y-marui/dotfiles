@@ -271,6 +271,8 @@ def sort_section(entries):
 # ── 書き戻し ─────────────────────────────────────────────────────────────────
 CHANGED = ('error: 実行中に Brewfile / Brewfile.local が変更されたため、'
            '何も書かずに中止しました。もう一度実行してください')
+PARTIAL = ('error: 実行中に Brewfile / Brewfile.local が変更され、一部を元に戻せませんでした。'
+           '上の warning のファイルを確認してください')
 
 
 def content_of(path):
@@ -314,6 +316,7 @@ def publish(targets):
     """
     staged = []
     swapped = []
+    kept = set()  # 元に戻せなかったファイルの退避先。消さない
     try:
         for path, old, new in targets:
             path = os.path.realpath(path)
@@ -330,12 +333,23 @@ def publish(targets):
                 raise SystemExit(CHANGED)
     except BaseException:
         for path, tmp, new in swapped:
-            exchange(tmp, path)
-            if content_of(tmp) != new:  # 戻すまでの間にも保存された: 新しいほうを path に残す
+            try:
                 exchange(tmp, path)
+                if content_of(tmp) == new:
+                    continue
+                exchange(tmp, path)  # 戻すまでの間にも保存された: 新しいほうを path に残す
+            except OSError:  # path が消された等。残りのファイルは引き続き戻す
+                pass
+            kept.add(tmp)
+            print(f'warning: {path} は元に戻せませんでした。もう一方の内容を {tmp} に残しました',
+                  file=sys.stderr)
+        if kept:
+            raise SystemExit(PARTIAL)
         raise
     finally:
         for path, tmp, old, new in staged:
+            if tmp in kept:
+                continue
             if content_of(tmp) in (old, new):
                 os.remove(tmp)
             else:
