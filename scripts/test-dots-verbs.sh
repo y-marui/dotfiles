@@ -407,7 +407,14 @@ check_kept_lines merge
 check "brew merge は mas の id の違いを表示する" contains "$OUT" '[differs]   mas "Kept": id 1 -> 9'
 check "brew merge は記載の mas の id を残す" contains "$(cat "$BREWFILE")" $'mas "Kept", id: 1\n'
 check "brew merge は Brewfile.local の違いを表示する" contains "$OUT" '[local differs] mas "Local": id 3 -> 7'
-check "brew merge は Brewfile.local の id を残す" eq "$(cat "$LOCALFILE")" $'# local\nmas "Local", id: 3'
+check "brew merge はインストール済みの mas の id を別の行に足す" contains "$(cat "$BREWFILE")" 'mas "Kept", id: 9'
+check "brew merge は Brewfile.local の id を残し、インストール済みの id を足す" \
+  eq "$(cat "$LOCALFILE")" $'# local\nmas "Local", id: 3\nmas "Local", id: 7'
+check "brew merge は Brewfile.local のアプリを Brewfile に足さない" not_contains "$(cat "$BREWFILE")" 'mas "Local"'
+merged="$(cat "$BREWFILE" "$LOCALFILE")"
+run_dots brew merge
+check "2回目の brew merge は何も変えない" eq "$(cat "$BREWFILE" "$LOCALFILE")" "$merged"
+check "2回目の brew merge は id の違いを表示しない" not_contains "$OUT" "differs]"
 
 reset_mas
 run_dots brew sync --dry-run
@@ -509,6 +516,109 @@ for target in "$BREWFILE" "$LOCALFILE"; do
   check "$name への編集は残る" contains "$(cat "$target")" 'brew "edited"'
 done
 rm -f "$STUBS/cp" "$LOCALFILE"
+
+# 照合の後の保存: Python がファイルを開く瞬間に割り込んで宣言ファイルを変える
+#   SAVE_AT=write  照合の後、宣言ファイルの隣か宣言ファイルそのものを最初に書き込みで開く直前
+#   SAVE_AT=swap   Brewfile を入れ替えた直後（入れ替えた一時ファイルを読む直前）
+#   SAVE_AT=SIG*   Brewfile を入れ替えた直後にそのシグナルを送る
+#   SAVE_AT=gone   Brewfile.local を入れ替えた直後。手元に来た内容を書き換え、Brewfile を消す
+mkdir -p "$WORK/hook"
+cat > "$WORK/hook/sitecustomize.py" <<'PY'
+import os
+import signal
+import sys
+
+pending = os.environ.get('SAVE_FILES', '').split(':')
+at = os.environ.get('SAVE_AT')
+
+
+def hook(event, args):
+    if event != 'open' or not pending or not isinstance(args[0], str):
+        return
+    name = os.path.basename(args[0])
+    writing = args[2] & (os.O_WRONLY | os.O_RDWR)
+    if at.startswith('SIG'):
+        if not writing and name.startswith('Brewfile.sync-'):
+            pending.clear()
+            os.kill(os.getpid(), getattr(signal, at))
+        return
+    if at == 'gone':
+        if not writing and name.startswith('Brewfile.local.sync-'):
+            drop = pending.pop()
+            pending.clear()
+            with open(args[0], 'a', encoding='utf-8') as f:
+                f.write('brew "edited"\n')
+            os.remove(drop)
+        return
+    if at == 'write':
+        hit = writing and name.startswith('Brewfile')
+    else:
+        hit = not writing and name.startswith('Brewfile.sync-')
+    if hit:
+        files = pending[:]
+        pending.clear()
+        for path in files:
+            with open(path, 'a', encoding='utf-8') as f:
+                f.write('brew "edited"\n')
+
+
+if at:
+    sys.addaudithook(hook)
+PY
+reset_race() {
+  printf '# ── 基本 ──\nbrew "kept"\n' > "$BREWFILE"
+  printf 'brew "gone-local"\n' > "$LOCALFILE"
+  printf 'brew "kept"\nbrew "fresh"\n' > "$STATE/brew_dump"
+}
+for target in "$BREWFILE" "$LOCALFILE"; do
+  name="$(basename "$target")"
+  reset_race
+  PYTHONPATH="$WORK/hook" SAVE_AT=write SAVE_FILES="$target" run_dots brew sync --yes
+  check "照合の後に $name が保存されると brew sync は失敗する" eq "$RC" 1
+  check "照合の後の $name への保存は残る" contains "$(cat "$target")" 'brew "edited"'
+  check "照合の後に $name が保存されると Brewfile を更新しない" not_contains "$(cat "$BREWFILE")" 'brew "fresh"'
+  check "照合の後に $name が保存されると Brewfile.local を更新しない" contains "$(cat "$LOCALFILE")" 'brew "gone-local"'
+done
+reset_race
+rm "$LOCALFILE"
+PYTHONPATH="$WORK/hook" SAVE_AT=write SAVE_FILES="$LOCALFILE" run_dots brew sync --yes
+check "書き換えない Brewfile.local が照合の後に作られても brew sync は失敗する" eq "$RC" 1
+check "そのとき Brewfile は更新しない" not_contains "$(cat "$BREWFILE")" 'brew "fresh"'
+reset_race
+PYTHONPATH="$WORK/hook" SAVE_AT=swap SAVE_FILES="$BREWFILE:$LOCALFILE" run_dots brew sync --yes
+check "入れ替えの途中で両方が保存されると brew sync は失敗する" eq "$RC" 1
+check "入れ替えた後の Brewfile への保存も残る" contains "$(cat "$BREWFILE")" 'brew "edited"'
+check "入れ替える前の Brewfile.local への保存も残る" contains "$(cat "$LOCALFILE")" 'brew "edited"'
+check "戻せないファイルがあれば、何も書いていないとは表示しない" not_contains "$OUT" '何も書かずに'
+check "戻せなかった Brewfile の元の内容を残す" \
+  eq "$(cat "$BREWFILE".sync-*)" $'# ── 基本 ──\nbrew "kept"'
+rm -f "$BREWFILE".sync-*
+reset_race
+PYTHONPATH="$WORK/hook" SAVE_AT=gone SAVE_FILES="$BREWFILE" run_dots brew sync --yes
+check "Brewfile を戻せなくても brew sync は失敗する" eq "$RC" 1
+check "Brewfile を戻せなくても Brewfile.local は戻す" \
+  eq "$(cat "$LOCALFILE")" $'brew "gone-local"\nbrew "edited"'
+check "消された Brewfile の元の内容を残す" \
+  eq "$(cat "$BREWFILE".sync-*)" $'# ── 基本 ──\nbrew "kept"'
+rm -f "$BREWFILE".sync-*
+for sig in SIGINT SIGTERM SIGHUP; do
+  reset_race
+  PYTHONPATH="$WORK/hook" SAVE_AT="$sig" SAVE_FILES="$BREWFILE" run_dots brew sync --yes
+  check "書き戻し中の $sig では中断せず、両方を書き終える" \
+    eq "$RC:$(grep -c fresh "$BREWFILE"):$(cat "$LOCALFILE")" "0:1:"
+done
+reset_race
+chmod 640 "$BREWFILE"
+mv "$LOCALFILE" "$WORK/linked.local"
+ln -s "$WORK/linked.local" "$LOCALFILE"
+run_dots brew sync --yes
+check "保存がなければ両方を更新する" eq "$RC:$(cat "$BREWFILE"):$(cat "$LOCALFILE")" \
+  $'0:# ── 基本 ──\nbrew "kept"\n\n# ── 未分類 ────────────────────────────────────────────────────────────────────\nbrew "fresh":'
+check "Brewfile の権限を変えない" test -n "$(find "$BREWFILE" -perm 640)"
+check "Brewfile.local がシンボリックリンクなら、リンクのまま実体を更新する" test -L "$LOCALFILE"
+check "一時ファイルを残さない" eq "$(find "$ROOT/macos" "$WORK/linked.local"* -name '*.sync-*' | wc -l | tr -d ' ')" 0
+rm -f "$LOCALFILE" "$WORK/linked.local"
+chmod 644 "$BREWFILE"
 
 mkdir "$ROOT/macos/.brewfile-sync.lock"
 printf '# ── 基本 ──\nbrew "kept"\n' > "$BREWFILE"
