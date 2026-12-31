@@ -25,7 +25,7 @@ function Show-Usage {
     @'
 Usage:
   dots status [-NoFetch]
-  dots check [--verbose]
+  dots check [--verbose | --last]
   dots update [--all]  # --all: ghq-updateの依存更新対象を.venv/node_modulesがあるリポジトリまで拡張
   dots ai update
   dots winget {apply|diff|prune|cache}  # N/A: sync merge
@@ -38,7 +38,7 @@ Usage:
   dots help
 
 Windowsでは status / check / update / winget / ghq / ai / claude / codex / copilot を利用できます。
-check は警告を1行ずつ要約し（--verbose で詳細）、結果を ~/.cache/dots/check-summary 等へ書きます。
+check は警告を1行ずつ要約し（--verbose で詳細）、結果を ~/.cache/dots/check-summary 等へ書きます。--last は前回の結果のみ表示します。
 brew / npm / pipx / dock / shortcuts / sudo Touch ID などmacOS固有の項目、定期実行・通知は対象外です。
 動詞（apply / diff / sync / merge / prune / cache）の意味は docs/specification.md、
 実装状況は docs/commands.md の動詞表を参照してください。
@@ -376,6 +376,28 @@ function Write-CheckHeader {
     Write-Host '=========================================='
 }
 
+function Show-LastCheck {
+    $stateFile = Join-Path $checkCacheDir 'check-state'
+    $summaryFile = Join-Path $checkCacheDir 'check-summary'
+    if (!(Test-Path -LiteralPath $stateFile -PathType Leaf) -or !(Test-Path -LiteralPath $summaryFile -PathType Leaf)) {
+        [Console]::Error.WriteLine('前回の記録がありません。dots check を実行してください。')
+        exit 2
+    }
+    $state = [IO.File]::ReadAllText($stateFile).TrimEnd("`r", "`n")
+    $summary = [IO.File]::ReadAllText($summaryFile).TrimEnd("`r", "`n")
+    if (!(($state -ceq 'clean' -and !$summary) -or ($state -cin @('warning', 'error') -and $summary))) {
+        [Console]::Error.WriteLine('前回の記録が不整合です。dots check を再実行してください。')
+        exit 2
+    }
+    $timestamp = [IO.File]::GetLastWriteTime($stateFile).ToString('yyyy-MM-dd HH:mm:ss zzz')
+    "最終記録: $timestamp"
+    "状態: $state"
+    if ($state -ne 'clean') {
+        $summary
+        exit 1
+    }
+}
+
 # dots check --verbose: 各項目の詳細を順に表示する（Unix版の _check_verbose）。
 function Invoke-CheckVerbose {
     Write-CheckHeader 'Checking symlinks (make check) ...'
@@ -566,15 +588,20 @@ switch ($commandName) {
     }
     'check' {
         $checkVerbose = $false
+        $checkLast = $false
         foreach ($argument in $commandArgs) {
             switch ($argument) {
                 '--verbose' { $checkVerbose = $true }
-                { $_ -in @('-h', '--help') } { 'Usage: dots check [--verbose]'; exit 0 }
+                '--last' { $checkLast = $true }
+                { $_ -in @('-h', '--help') } { 'Usage: dots check [--verbose | --last]'; exit 0 }
                 default { throw "unknown check option: $argument" }
             }
         }
 
-        if ($checkVerbose) {
+        if ($checkLast) {
+            if ($checkVerbose) { throw '--last と --verbose は併用できません' }
+            Show-LastCheck
+        } elseif ($checkVerbose) {
             Invoke-CheckVerbose
         } else {
             $checkLines = @(Get-CheckSummary)

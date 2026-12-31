@@ -6,7 +6,17 @@ host/*
 scripts/.env
 
 # Claude Code プロジェクトローカル設定
-.claude/
+**/.claude/
+!/.claude/
+/.claude/*
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/dots-review-drift/
+/.claude/skills/dots-review-drift/*
+!/.claude/skills/dots-review-drift/SKILL.md
+!/.claude/skills/dots-review-drift/agents/
+/.claude/skills/dots-review-drift/agents/*
+!/.claude/skills/dots-review-drift/agents/openai.yaml
 
 # uv が作成するプロジェクトローカル仮想環境
 .venv/

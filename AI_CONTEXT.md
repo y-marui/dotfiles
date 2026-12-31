@@ -34,13 +34,21 @@ AI はタスク開始時に以下の順で参照する:
 ## AI Tool Assignments
 
 - 標準担当の正本: `docs/dev-charter/AI_COLLABORATION_RULES.md`（AI Tool Responsibilities、Rules for Multi-AI Usage）
-- 設計・仕様・CI・AI コンテキストの構成に影響する変更を PR 経由で main に merge する前は、Codex のレビューを受ける。
-  docs のみ・typo・依存関係の追従的な更新、課金で Codex が止まっている場合、main への直接 push は対象外とする
-- 依頼は Claude Code から公式プラグイン `codex@openai-codex`（`dots claude apply` で導入）で行う。
-  ブランチを checkout して `/codex:review --base main`、設計・仕様に踏み込む変更は
-  `/codex:adversarial-review --base main`。ローカル差分が対象なので push 前に実行できる。
-  PR コメント `@codex review` は投稿しない。上記の対象のレビューは、依頼ごとのユーザー確認は不要
-- 結果は PR 本文に 1〜2 行で残す。`setup --enable-review-gate` は利用量を食うため有効にしない
+- 設計・仕様・CI・AI コンテキストの構成に影響する PR は、main へのマージ前に下表の担当が最終差分を確認する。
+  通常の文書のみの変更、typo、依存関係の追従更新、main への直接 push はこの PR レビューの対象外。
+  AI の運用規則を変える文書はレビュー対象に含める。
+
+| 実装・修正担当 | レビューの依頼先と手順 |
+| --- | --- |
+| Claude Code | 公式プラグイン `codex@openai-codex` から Codex に依頼する。通常は `/codex:review --base main`、設計・仕様の変更は `/codex:adversarial-review --base main` を使う |
+| Codex | [Claude Code 連携](docs/ai-plugins.md#codex-integration)で Claude Code に読み取り専用のレビューを依頼する |
+| GitHub Copilot | コード変更は Codex がレビューする |
+
+- PR の目的、変更範囲、最新の base と head、テスト結果、未確認事項を渡す。ローカルの base が古ければ更新するか、最新のリモート追跡ブランチを指定する。
+  依頼ごとのユーザー確認は不要。PR コメント `@codex review` は投稿せず、`setup --enable-review-gate` は有効にしない。
+- 実装した AI だけで最終確認を済ませない。担当が利用できない場合は人間に確認を依頼する。
+  指摘を受けて修正した箇所は再確認を受け、担当と結果を PR 本文に 1〜2 行で残す。
+- レビューとマージ承認は別に扱う。ユーザーが明示的にマージを依頼した場合は、その範囲で指摘の解決と必須 CI の成功を確認してからマージする。
 - 大学関連のリポジトリ（`2017-hayashi-lab`・`2022-fukami-lab` 等）のコードを送る前に、
   グローバルの `AI_CONTEXT.md` の Institutional AI Use に従って入力可否を確認する
 
