@@ -1,5 +1,6 @@
 {
   "plugins": [
+    "app-6a322b52a82c8191b7fb653f9e9f7891@openai-curated-remote",
     "app-6a3c407853888191beddc2151c2b6f8b@openai-curated-remote",
     "cloud-environment@openai-curated-remote",
     "documents@openai-primary-runtime",
@@ -12,6 +13,7 @@
     "plugin-management@openai-curated-remote",
     "presentations@openai-primary-runtime",
     "spreadsheets@openai-primary-runtime",
-    "template-creator@openai-primary-runtime"
+    "template-creator@openai-primary-runtime",
+    "zotero@openai-curated-remote"
   ]
 }
