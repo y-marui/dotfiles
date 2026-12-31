@@ -1,0 +1,4 @@
+interface:
+  display_name: "dots check 差分レビュー"
+  short_description: "Git履歴と端末の状態を照合し、項目ごとに同期の方向を判断する"
+  default_prompt: "$dots-review-drift で dots check の警告を調べ、項目別に変更先と根拠を示してください。"
