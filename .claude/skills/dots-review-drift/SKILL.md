@@ -8,7 +8,7 @@ description: "dotfiles で dots check の警告を調査し、Git 履歴と端�
 ## Inspect current state
 
 1. リポジトリの AI_CONTEXT.md に従う。公開側と隣の dotfiles-private で作業ブランチ、未コミット差分、追跡先を確認する。履歴調査のために pull や checkout をしない。
-2. シェル起動時の表示は前回の結果。対象コマンドを確認し、`dots check` と該当する `dots <対象> diff` を実行する。プラグインと skill は `--plugin-only` / `--skill-only` で分ける。警告による非ゼロ終了と取得失敗を区別する。
+2. まず `dots check --last` で前回の記録日時・状態・要約を確認する。前回の結果だけを求められたらここで終了する。現状の調査では前回の結果を控えてから `dots check` と該当する `dots <対象> diff` を実行する。プラグインと skill は `--plugin-only` / `--skill-only` で分ける。警告による非ゼロ終了と取得失敗を区別する。
 3. 古いキャッシュは更新前に日時と該当行を確認する。Brew と Dock は必要に応じてそれぞれ `dots brew cache`、`dots dock cache` の後に再比較する。権限不足、未接続、取得失敗を削除の証拠にしない。
 4. バックアップは review-dotfiles-backup に従って別扱いにする。リンクは実体とリンク先を区別する。個人情報や認証情報を含む設定全体を出力せず、非公開の値を公開側に転記しない。
 

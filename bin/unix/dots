@@ -43,7 +43,7 @@ Usage:
 USAGE_HEAD
   _dots_all_domains_help
   cat <<'USAGE_TAIL'
-  dots check [--verbose]
+  dots check [--verbose | --last]
   dots commit
   dots push [--no-fetch]
   dots verbs
@@ -66,7 +66,7 @@ Commands:
   codex   Codex の MCP・plugin・skill を宣言的に管理
   copilot GitHub Copilot CLI の user scope MCP を宣言的に管理
   check   シンボリックリンク・dotfiles状態・パッケージ管理・全 AI Agent の差分を一括検査
-          （デフォルトは差分がある項目のみ1行で表示。--verbose で詳細表示）
+          （デフォルトは差分がある項目のみ1行で表示。--verbose で詳細表示。--last で前回の結果のみ表示）
   commit  sync系コマンドが書き換えたファイルのみの変更を自動検知してcommit
           （対象外ファイルが混在する場合は何もコミットせず、手動commitを促す）
   push    未pushのcommitが全て dots commit によるファイルだけならpush、
@@ -1078,14 +1078,35 @@ _check_write_cache() {
   printf '%s\n' "${digest}" > "${DOTS_CHECK_DIGEST_FILE}"
 }
 
+_check_last() {
+  local state summary timestamp
+  if [[ ! -f "$DOTS_CHECK_STATE_FILE" || ! -f "$DOTS_CHECK_SUMMARY_FILE" ]]; then
+    echo '前回の記録がありません。dots check を実行してください。' >&2
+    return 2
+  fi
+  state="$(<"$DOTS_CHECK_STATE_FILE")" || return 2
+  summary="$(<"$DOTS_CHECK_SUMMARY_FILE")" || return 2
+  timestamp="$(date -r "$DOTS_CHECK_STATE_FILE" '+%Y-%m-%d %H:%M:%S %z')" || return 2
+  if ! { [[ "$state" == clean && -z "$summary" ]] || [[ ( "$state" == warning || "$state" == error ) && -n "$summary" ]]; }; then
+    echo '前回の記録が不整合です。dots check を再実行してください。' >&2
+    return 2
+  fi
+  printf '最終記録: %s\n状態: %s\n' "$timestamp" "$state"
+  if [[ "$state" != clean ]]; then
+    printf '%s\n' "$summary"
+    return 1
+  fi
+}
+
 _check() {
-  local verbose=false
+  local verbose=false last=false
 
   while (( $# > 0 )); do
     case "$1" in
       --verbose) verbose=true ;;
+      --last) last=true ;;
       -h|--help)
-        printf 'Usage: dots check [--verbose]\n'
+        printf 'Usage: dots check [--verbose | --last]\n'
         return 0
         ;;
       *) _error "unknown check option: $1" ;;
@@ -1093,7 +1114,10 @@ _check() {
     shift
   done
 
-  if [[ "${verbose}" == true ]]; then
+  if [[ "${last}" == true ]]; then
+    [[ "${verbose}" == false ]] || _error "--last と --verbose は併用できません"
+    _check_last
+  elif [[ "${verbose}" == true ]]; then
     _check_verbose
   else
     local output rc

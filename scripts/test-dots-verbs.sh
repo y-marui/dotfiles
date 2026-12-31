@@ -77,6 +77,12 @@ case "$1 ${2:-}" in
 esac
 STUB
 # dockutil / mysides: 現在の Dock・サイドバーを $STATE から返す
+# brew prune が実機の App Store を照会しないようにする。
+cat > "$STUBS/mas" <<'STUB'
+#!/usr/bin/env bash
+[[ "$1" == list ]]
+STUB
+chmod +x "$STUBS/mas"
 cat > "$STUBS/dockutil" <<'STUB'
 #!/usr/bin/env bash
 [[ "$1" == "--list" ]] || exit 0
@@ -115,6 +121,36 @@ run_dots() {
   OUT="$(cat "$o")"
   ERR="$(cat "$e")"
 }
+
+section "dots check --last"
+export DOTS_CHECK_CACHE_DIR="$WORK/check cache"
+run_dots check --last
+check "記録なし" eq "$RC" 2
+check "キャッシュを作らない" test ! -e "$DOTS_CHECK_CACHE_DIR"
+mkdir "$DOTS_CHECK_CACHE_DIR"
+state_file="$DOTS_CHECK_CACHE_DIR/check-state"
+summary_file="$DOTS_CHECK_CACHE_DIR/check-summary"
+printf 'clean\n' > "$state_file"
+: > "$summary_file"
+TZ=UTC touch -t 202601020304.05 "$state_file"
+TZ=UTC run_dots check --last
+check "正常" eq "$RC" 0
+check "前回の日時と状態" eq "$OUT" $'最終記録: 2026-01-02 03:04:05 +0000\n状態: clean'
+check "記録日時を保持" eq "$(TZ=UTC date -r "$state_file" '+%Y%m%d%H%M%S')" 20260102030405
+printf 'first\nsecond\n' > "$summary_file"
+run_dots check --last
+check "状態と要約の不一致" eq "$RC" 2
+for saved in warning error; do
+  printf '%s\n' "$saved" > "$state_file"
+  run_dots check --last
+  check "$saved の終了コード" eq "$RC" 1
+  check "$saved の要約を全行表示" contains "$OUT" "状態: $saved"$'\nfirst\nsecond'
+done
+run_dots check --verbose --last
+check "詳細と前回の同時指定を拒否" contains "$ERR" "併用"
+check "要約を保持" eq "$(cat "$summary_file")" $'first\nsecond'
+check "再検査による digest を作らない" test ! -e "$DOTS_CHECK_CACHE_DIR/check-digest"
+unset DOTS_CHECK_CACHE_DIR
 
 # ── テーブル ──────────────────────────────────────────────────────────────────
 section "動詞テーブル（dots verbs / help）"

@@ -64,7 +64,7 @@ _dots() {
       ;;
     check)
       if (( CURRENT == 3 )); then
-        _wanted options expl 'option' compadd -- --verbose --help -h
+        _wanted options expl 'option' compadd -- --verbose --last --help -h
       fi
       ;;
     push)
