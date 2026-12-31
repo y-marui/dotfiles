@@ -6,7 +6,9 @@ host/*
 scripts/.env
 
 # Claude Code プロジェクトローカル設定
-.claude/*
+**/.claude/
+!/.claude/
+/.claude/*
 !/.claude/skills/
 /.claude/skills/*
 !/.claude/skills/dots-review-drift/
