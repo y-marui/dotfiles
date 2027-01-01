@@ -10,7 +10,7 @@ description: モーニングジャーナルと英会話をRecordとして保存�
 
 モーニングジャーナルの実行プロンプトが必要なら、vault の `system/prompts/morning-journal.md` を読む。
 
-英会話の実行プロンプトは`system/prompts/english-conversation-trainer.md`。英会話Recordのtopicには`english-conversation-<theme>`を使う。元の言い間違いや会話中の訂正・補助も発話順に残し、自然な英語へ書き換えない。過去の会話に終了後レビューがある場合も保持するが、保存時に新規追加しない。復習教材は、依頼があれば`note-create-english-conversation-article`で別の記事として作る。
+英会話の実行プロンプトは`system/prompts/english-conversation-trainer.md`。英会話Recordのtopicには`english-conversation-<theme>`を使う。元の言い間違いや会話中の訂正・補助も発話順に残し、自然な英語へ書き換えない。過去の会話に終了後レビューがある場合も保持するが、保存時に新規追加しない。復習教材は、依頼があれば対象 Vault の `.claude/skills/note-create-english-conversation-article/SKILL.md`で別の記事として作る。
 
 ## Morning journal Summary
 

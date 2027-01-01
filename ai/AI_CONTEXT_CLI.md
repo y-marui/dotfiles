@@ -12,6 +12,8 @@ description: CLI・コーディング作業の規約（commit・push の承認�
 
 ## Core Development Rules
 
+- Python パッケージはグローバル環境にインストールしない。`uv sync` や `uv pip install` で仮想環境に導入し、テスト等は `uv run` で実行する。
+
 詳細は下表の `dev-workflow.md` を、該当する作業の前に読む。
 
 - PR 作成前・push 前に `.github/workflows/` を確認し、関連する lint・build・test をローカルで実行する。

@@ -34,6 +34,7 @@ Raspberry PiのOS更新・Homebridge公式コンテナ・復旧手順は
 | Zellij の自動アタッチ・`ssh` ラッパー・`claude-rc` | [docs/zellij-ssh-wrapper.md](docs/zellij-ssh-wrapper.md) |
 | private 設定、マシン固有設定、`Brewfile.local`、環境変数 | [docs/local-settings.md](docs/local-settings.md) |
 | pre-commit フック（gitleaks）と誤検知への対処 | [docs/security-hooks.md](docs/security-hooks.md) |
+| スキルの配置方針と移管手順 | [ai/skills/README.md](ai/skills/README.md#scope) |
 | Obsidian の会話 Record と skill の責務 | [docs/obsidian-workflow.md](docs/obsidian-workflow.md) |
 | 構造・開発規約 | [architecture](docs/architecture.md) / [DEVELOPING.md](DEVELOPING.md) |
 

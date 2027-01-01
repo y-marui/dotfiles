@@ -19,7 +19,7 @@ HTML・独自UIの保存・表示は
 
 - 保存依頼は対象ノートの作成・更新を許可するが、commit、push、既存ノートの削除・大規模再構成までは許可しない。別途明示された場合だけ行う。
 - シークレット、認証情報、不要な個人識別情報は転記しない。網羅性より安全を優先し、省いた内容が結論へ影響する場合は省略理由だけ報告する。
-- 既存Recordの整備には `obsidian-maintain-record`、既存Knowledgeの整備には `obsidian-maintain-knowledge` を使う。
+- 対象 Vault の `.claude/skills/<name>/SKILL.md` を参照し、既存Recordの整備には `obsidian-maintain-record`、既存Knowledgeの整備には `obsidian-maintain-knowledge` を使う。
 - 対象vaultの`README.md`、`AI_CONTEXT.md`、Home、Knowledge・Records・Private・移行に関する
   正本文書を定められた順序で読む。vault側の保存先と安全規則を本skillの既定値より優先する。
 - 通常探索では`private/**`とvaultが指定する移行前Private対象を読み取り前に除外する。
