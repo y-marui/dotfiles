@@ -12,6 +12,9 @@ scripts/.env
 !/.claude/skills/
 /.claude/skills/*
 !/.claude/skills/dots-review-drift/
+!/.claude/skills/consolidate-global-memory/
+!/.claude/skills/optimize-ai-skills/
+!/.claude/skills/review-dotfiles-backup/
 /.claude/skills/dots-review-drift/*
 !/.claude/skills/dots-review-drift/SKILL.md
 !/.claude/skills/dots-review-drift/agents/

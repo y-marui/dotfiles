@@ -1,27 +1,30 @@
 # Shared agent skills
 
-## Design Goal
+## Scope
 
-`ai/skills/` の設計目標は、同じ内容の skill をできるだけ多くの agent（Claude Code、Codex など）で使い回すことである。skillを追加・移動する際は、ツール固有の機能や記法に本当に依存する内容だけを `ai/claude/skills/` や `ai/codex/skills/` などのツール固有配置へ切り出し、それ以外は極力ここへ残す。
+スキルを追加するときは、まずどのリポジトリで作業を始めるかを決める。
+作業場所が決まるものはそのリポジトリに置く。頻度が低くても、任意の作業中に呼び出すものは共通配布する。
 
-## Scope: everyday skills only
+| 配置先 | 担当する作業 |
+| --- | --- |
+| グローバル（このディレクトリ） | セッションの引き継ぎ・終了、プロジェクト文書更新、Obsidian への会話・知識・Project の保存。外部の `grilling` は `external.json` で配布 |
+| dotfiles のプロジェクト内 | 設定差分、バックアップ点検、メモリ統合、スキル改善 |
+| workspace-toolbox | 映画・旅行などの日常作業、美術展の登録・整形、イベント候補収集 |
+| workspace-research | 研究資料の Word・PowerPoint 校正と校正規則の引き継ぎ。共通資料も同じ場所に置く |
+| obsidian-vault | Record・Knowledge の整備、タロット記録、note 記事の下書き |
 
-`ai/skills/` には、どのディレクトリ・どのプロジェクトからでも使う skill だけを置く。
-特定の作業場所でしか使わない skill（ブックマーク整理、映画・音楽・旅行などの日常の個人作業）は、
-その作業場所のリポジトリへ置く。現在は
-[workspace-toolbox](https://github.com/y-marui/workspace-toolbox)（非公開）の
-`.claude/skills/` に実体、`.agents/skills/` に相対シンボリックリンクを置いている。
-プロジェクト skill は個人 skill より優先順位が低いので、移した skill は dotfiles 側から必ず削除する。
+### Moving a skill
 
-また、`dots` の `apply`/`prune` は dotfiles が所有する個人 skill リンクだけを外す。
-launchd などの自動処理が `~/.claude/skills/<name>` を直接参照する skill
-（例: `glance-task-format-museum-events`）は、置き場所を変えず dotfiles に残す。
+1. 移管先の `.claude/skills/<name>/` に実体を置く。`.agents/skills/<name>` から `../../.claude/skills/<name>` へ相対リンクを張る。名前・UI定義・参照資料・テストも引き継ぐ。
+2. 相対参照、他のスキル、定期タスクの呼び出しを点検する。自動処理と共用するコードはスキルの配置から独立させる。例として美術展の定期更新は [macos/museum](../../macos/museum/) を直接使う。
+3. 移管先の両方の入口とテストを確認し、移管先を先に配布する。旧実体と `naming.json` の該当項目を外し、外部宣言・クラウド宣言も確認する。ChatGPT の登録は別管理。
+4. 各端末で `dots claude prune --skill-only` と `dots codex prune --skill-only` の対象を確認して整理し、`make check-skills` と新規セッションで確認する。個人側に同名の実体を残さない。
 
 ## Writing Policy
 
 各 `SKILL.md` は、トリガー用の frontmatter `name` / `description` とMarkdown見出しを英語で書き、本文の説明・手順・判断基準は日本語で書く。コード、パス、コマンド、実際のUI文言は変えない。すべての管理対象skillにUI用の `agents/openai.yaml` を置き、`display_name` と `short_description` を日本語で書く。
 
-Claude Code と Codex の両方で使える skill は `ai/skills/<skill-name>/SKILL.md` として追加する。
+Claude Code と Codex の両方で使えるグローバル skill は `ai/skills/<skill-name>/SKILL.md` として追加する。
 
 `dots claude apply --skill-only` は `~/.claude/skills/<skill-name>`、
 `dots codex apply --skill-only` は `~/.agents/skills/<skill-name>` へ、同じ実体を個別にリンクする。
@@ -104,12 +107,12 @@ skill本体に直接書かない。
 スペース1つ）で始める。表示用接頭辞は日本語の定着名を優先し、自然な日本語名がないものは英語名を
 使う。汎用skillはこの接頭辞規則の対象外だが、UIメタデータは必要である。
 
-[`naming.json`](naming.json) は各管理対象skillの種別と、サービス・業務ドメインskillの正規接頭辞を
+[`naming.json`](naming.json) はグローバルに配布する自作skillの種別と、サービス・業務ドメインskillの正規接頭辞を
 定義する唯一の正本である。skillを追加・改名・種別変更するときは同時に更新し、
 `scripts/check-skill-naming.py` と `make check-skills` で検証する。
 
-特定のサービス・アプリや業務ドメインに紐づかない汎用skill（`consolidate-global-memory`、
-`docx-proofreading` 等）は、この接頭辞ルールの対象外とし、動詞や主題から始める従来通りの命名でよい。
+特定のサービス・アプリや業務ドメインに紐づかない汎用skill（`session-handoff`、
+`session-finish` 等）は、この接頭辞ルールの対象外とし、動詞や主題から始める従来通りの命名でよい。
 
 ## Obsidian conversation records
 
@@ -126,10 +129,3 @@ Obsidianの会話Recordは、対象vaultの`docs/conversation-record-format.md`�
 
 `DOTFILES_EXTERNAL_FILE` を指定した場合はその宣言だけを使う（既存のクラウド用途）。
 必要なときだけ `DOTFILES_PRIVATE_EXTERNAL_FILE` も指定して結合する。
-
-## Event Collection
-
-`obsidian-collect-events`は公開イベント・サークルの候補を、接続済みvaultの指定収集領域へ保存する。
-同梱ツールは期待revision・協調ロック・原子的置換で候補を更新し、メール・サイト・Gitを操作しない。
-巡回先・通知履歴の自動更新と、Workクラウドへの接続は別工程。
-実行方法と対象外の範囲は[skill](obsidian-collect-events/SKILL.md)を参照する。

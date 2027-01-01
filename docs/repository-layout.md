@@ -10,7 +10,7 @@ description: dotfiles リポジトリのディレクトリ構成と責務、shel
 
 ```
 dotfiles/
-├── .claude/skills/ # このリポジトリ専用の skill（dots-review-drift の実体）
+├── .claude/skills/ # このリポジトリ専用の skill（差分確認・環境管理の実体）
 ├── .agents/skills/ # Codex 用に上記の各 skill を相対リンクで参照
 ├── bin/
 │   ├── unix/       # カスタムコマンド（zsh/bash、拡張子なし）— ~/.local/bin/dotfiles にリンク（Unix）
